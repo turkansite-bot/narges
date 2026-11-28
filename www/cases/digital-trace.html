@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ردِ دیجیتال — پروندهٔ نیما هاشمی</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6eeed;--card:#f6faf9;--ink:#10302f;--mute:#4f6b69;--line:#bcd0ce;--amber:#b86e00;--teal:#0e7c75;--red:#c0322c;--acc:#0e7c75;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1f22;--card:#112e32;--ink:#e4f2f0;--mute:#8fb0ad;--line:#1f4549;--amber:#ffb454;--teal:#4fd1c5;--red:#ff6b61;--acc:#4fd1c5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1f22;--card:#112e32;--ink:#e4f2f0;--mute:#8fb0ad;--line:#1f4549;--amber:#ffb454;--teal:#4fd1c5;--red:#ff6b61;--acc:#4fd1c5;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Vazirmatn',Tahoma,system-ui,sans-serif;line-height:1.85;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding:20px 14px 44px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-family:'Lalezar',Tahoma,sans-serif;font-weight:400;font-size:42px;line-height:1.3}
+h2{margin:0 0 6px;font-size:17px}
+.tag{border:1.5px solid var(--red);color:var(--red);border-radius:6px;padding:0 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.box{background:var(--card);border-radius:16px;padding:14px 16px;margin:12px 0}
+.box p{margin:0;font-size:14.5px}
+.mute{color:var(--mute)}
+svg{width:100%;height:auto;direction:ltr;display:block}
+svg text{font-family:'Vazirmatn',Tahoma,sans-serif;font-size:11px;fill:var(--mute)}
+.gl{stroke:var(--line);stroke-width:1}
+.bench{display:flex;align-items:center;gap:6px;margin:10px 0}
+.slot{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed var(--line);border-radius:12px;padding:4px 8px;font-size:14px;font-weight:700}
+.slot.on{border:2px solid var(--acc)}
+.thr{width:34px;height:3px;background:var(--red);border-radius:2px;flex:none}
+.bench.bad{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(7px)}75%{transform:translateX(-7px)}}
+.btn,.chip{font:inherit;font-size:14px;font-weight:700;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 16px;margin:4px 0 0 6px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.go{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.chip[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+#msg{margin:8px 0 0;min-height:26px;font-size:14.5px;font-weight:700}
+#msg.ok{color:var(--teal)}#msg.no{color:var(--red)}
+#grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:560px){#grid{grid-template-columns:repeat(3,1fr)}}
+.c{font:inherit;text-align:right;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:10px 12px;min-height:122px;cursor:pointer}
+.c b{display:block;font-size:14px}
+.c span{display:block;font-size:12.5px;color:var(--mute);line-height:1.75}
+.c small{display:block;font-size:11.5px;color:var(--amber);margin-top:4px}
+.c.d{border-right:5px solid var(--amber)}
+.c.s{border-color:var(--acc)}
+.c.h{border-color:var(--red);animation:sh .4s 2}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.rank{font-family:'Lalezar',serif;font-weight:400;font-size:30px;color:var(--red);margin:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>ردِ دیجیتال</h1><span class="tag">پروندهٔ نیما هاشمی</span></div>
+<div class="box"><p>دکتر نیما هاشمی، پژوهشگر هوش مصنوعی، ساعت ۷ صبح در اتاق کارش مرده پیدا شد و در از داخل قفل بود. خانهٔ او هوشمند است و هر حرکتی را ثبت می‌کند. چهار نفر آن شب به این خانه ربط داشتند: سارا (همسر)، آرین (دستیار پژوهشی)، لیلا (آشپز) و مهرداد (شریک). هیچ‌کس اعتراف نمی‌کند. داده‌ها را به هم وصل کن تا حقیقت از دلشان بیرون بیاید.</p></div>
+<div class="box"><h2>خط زمان شب مرگ</h2><div id="tl"></div></div>
+<div class="box"><h2>میز ربط</h2><p class="mute">دو سرنخ را انتخاب کن. اگر با هم معنا بسازند، نتیجه‌ای تازه به دست می‌آید که خودش سرنخ بعدی است.</p><div class="bench" id="bench"></div><button class="btn go" id="link">ربط بده</button><button class="btn" id="hint">راهنمایی</button><p id="msg" aria-live="polite"></p></div>
+<h2>سرنخ‌ها</h2>
+<div id="grid"></div>
+<div class="box" id="end"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const CARD={
+a:{n:'قفل اتاق کار',x:'ساعت ۲۳:۲۰ از داخل با اثر انگشت نیما بسته شد. بعدی ۰۷:۰۰.',tm:[20,20],k:'e'},
+b:{n:'سنسور پنجره',x:'پنجرهٔ اتاق کار رو به باغ از ۰۱:۴۰ تا ۰۱:۵۵ باز بوده.',tm:[160,175],k:'e'},
+c:{n:'ساعت مچی نیما',x:'ضربان قلب نیما ساعت ۰۱:۴۸ برای همیشه متوقف شده.',tm:[168,168],k:'e'},
+d:{n:'دوربین باغ',x:'فردی با کاپشن و کلاه ۰۱:۳۵ به سمت پنجره رفت و ۰۱:۵۸ برگشت. چهره پیدا نیست.',tm:[155,178],k:'e'},
+e:{n:'وای‌فای مهرداد',x:'گوشی مهرداد از ۲۳:۳۰ تا ۰۳:۰۰ به اتاق مهمان وصل و بی‌حرکت بود.',tm:[30,240],k:'a'},
+f:{n:'ساعت مهرداد',x:'همگام‌سازی ابری: از ۰۱:۲۵ تا ۰۱:۵۸ هزار و سیصد قدم و ضربان بالا.',tm:[145,178],k:'s'},
+g:{n:'دستیار صوتی',x:'صدای سارا در نشیمن ساعت‌های ۰۱:۴۲ و ۰۱:۴۸ و ۰۱:۵۱ ثبت شده.',tm:[162,171],k:'a'},
+h:{n:'جی‌پی‌اس آرین',x:'ماشین آرین از ۰۰:۳۰ تا ۰۲:۳۰ در پارکینگ بیمارستان بوده.',tm:[90,210],k:'a'},
+i:{n:'دوربین آشپزخانه',x:'لیلا از ۰۱:۱۰ تا ۰۲:۱۵ در آشپزخانه خمیر نان می‌ورزید.',tm:[130,195],k:'a'},
+j:{n:'قرارداد سرمایه‌گذاری',x:'با مرگ نیما، حقوق الگوریتم کامل به مهرداد، شریک او، می‌رسد.'},
+k:{n:'پیش‌نویس نیما',x:'نیما قرار بود صبح قرارداد را فسخ کند و الگوریتم را رایگان منتشر کند.'},
+D1:{n:'ورود از پنجره',x:'فردی از باغ، ۰۱:۴۰ پنجره را باز کرد. قاتل از باغ آمد، نه از در.'},
+D2:{n:'زمان قتل',x:'مرگ ۰۱:۴۸ درست وسط بازهٔ باز بودن پنجره است. قتل بین ۰۱:۴۰ و ۰۱:۵۵ رخ داده.',tm:[160,175],k:'s'},
+D3:{n:'معمای قفل',x:'درِ قفل‌شده فقط ظاهر معماست. اهمیت دارد هر مظنون ۰۱:۴۰ تا ۰۱:۵۵ کجا بوده.'},
+C1:{n:'سارا بی‌گناه',x:'صدای سارا لحظهٔ مرگ در نشیمن ثبت شده. او نمی‌توانست در باغ باشد.'},
+C2:{n:'آرین بی‌گناه',x:'آرین در تمام آن بازه دور از خانه، در پارکینگ بیمارستان، بود.'},
+C3:{n:'لیلا بی‌گناه',x:'لیلا در بازهٔ قتل در آشپزخانه فیلمبرداری شده است.'},
+M1:{n:'آلیبی مشکوک',x:'گوشی مهرداد بی‌حرکت بود، اما گوشی که حرکت نمی‌کند یعنی صاحبش هم آنجا بود؟ ساعتش را بررسی کن.'},
+M2:{n:'آلیبی جعلی',x:'ساعتش قدم می‌شمرد در حالی که گوشی ثابت بود. گوشی را جا گذاشته تا آلیبی بسازد.'},
+M3:{n:'مهرداد بیرون بود',x:'او ۰۱:۲۵ تا ۰۱:۵۸ بیرون از اتاق مهمان بود؛ کاملاً روی بازهٔ قتل و دوربین باغ.'},
+N1:{n:'انگیزه',x:'فسخ قرارداد، الگوریتم را از مهرداد می‌گرفت. با مرگ نیما همه‌چیز مال او شد.'},
+F:{n:'زنجیره کامل شد',x:'فرصت، روش و انگیزه همه به یک نفر می‌رسد.'}};
+const RC=[['b','d','D1'],['D1','c','D2'],['a','D1','D3'],['g','D2','C1'],['h','D2','C2'],['i','D2','C3'],['e','D2','M1'],['f','e','M2'],['M2','D2','M3'],['j','k','N1'],['M3','N1','F']];
+const BASE=['a','b','c','d','e','g','h','i','j','k'];
+const SUS=[['sar','سارا'],['ari','آرین'],['lei','لیلا'],['meh','مهرداد']];
+const COL={e:'var(--amber)',a:'var(--teal)',s:'var(--red)'};
+let S={got:[],miss:0,hint:0,solved:false},sel=[],msg='',mc='',bad=false,hl=null,cu=null,am='';
+try{Object.assign(S,JSON.parse(localStorage.getItem('rad1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('rad1',JSON.stringify(S))}catch(e){}};
+const avail=()=>[...BASE,...(S.got.includes('M1')?['f']:[]),...S.got];
+const rec=(x,y)=>RC.find(r=>(r[0]===x&&r[1]===y)||(r[0]===y&&r[1]===x));
+const X=m=>130+m*466/240;
+function tl(av){
+ const rows=av.filter(i=>CARD[i].tm),H=34+rows.length*22;
+ let s=`<svg viewBox="0 0 600 ${H}" role="img" aria-label="خط زمان">`;
+ ['۲۳','۰۰','۰۱','۰۲','۰۳'].forEach((t,h)=>{const x=X(h*60);s+=`<line class="gl" x1="${x}" x2="${x}" y1="16" y2="${H-4}"/><text x="${x}" y="11" text-anchor="middle">${t}:۰۰</text>`});
+ rows.forEach((id,i)=>{const c=CARD[id],y=24+i*22,w=Math.max(X(c.tm[1])-X(c.tm[0]),6);
+  s+=`<text x="0" y="${y+11}">${c.n}</text><rect x="${X(c.tm[0])}" y="${y}" width="${w}" height="14" rx="5" fill="${COL[c.k]}" opacity=".85"/>`});
+ if(av.includes('c'))s+=`<line x1="${X(168)}" x2="${X(168)}" y1="16" y2="${H-4}" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 3"/>`;
+ return s+'</svg>'}
+function render(){
+ const av=avail();
+ $('#tl').innerHTML=tl(av);
+ $('#bench').className='bench'+(bad?' bad':'');
+ $('#bench').innerHTML=[0,1].map(i=>`<div class="slot${sel[i]?' on':''}">${sel[i]?CARD[sel[i]].n:'سرنخ را انتخاب کن'}</div>`).join('<span class="thr"></span>');
+ $('#link').disabled=sel.length<2||S.solved;
+ const m=$('#msg');m.textContent=msg;m.className=mc;
+ $('#grid').innerHTML=av.map(id=>{const c=CARD[id],r=RC.find(r=>r[2]===id);
+  return `<button class="c${r?' d':''}${sel.includes(id)?' s':''}${hl===id?' h':''}" data-c="${id}"><b>${c.n}</b><span>${c.x}</span>${r?`<small>از: ${CARD[r[0]].n} + ${CARD[r[1]].n}</small>`:''}</button>`}).join('');
+ const sc=S.miss+S.hint*2,rk=sc<=3?'کارآگاه نابغه':sc<=8?'کارآگاه ماهر':'کارآگاه کارآموز';
+ $('#end').innerHTML=S.solved?`<p class="rank">پرونده بسته شد. ${rk}</p><p>مهرداد گوشی‌اش را در اتاق مهمان گذاشت تا وای‌فای برایش آلیبی بسازد. ساعت ۰۱:۳۵ از باغ به پنجرهٔ اتاق کار رفت، نیما را کشت و ۰۱:۵۸ برگشت. در قفل‌شده فقط پوشش بود. انگیزه‌اش مالکیت الگوریتمی بود که نیما می‌خواست رایگان کند.</p><p class="mute">خطاها: ${fa(S.miss)} · راهنمایی‌ها: ${fa(S.hint)}</p><button class="btn go" data-r="1">پرونده را از اول باز کن</button>`
+ :`<h2>اتهام نهایی</h2><p class="mute">${S.got.includes('F')?'زنجیرهٔ استدلالت کامل است. نام قاتل را اعلام کن.':'تا زنجیرهٔ استدلال کامل نشود، دادگاه حکم نمی‌دهد.'}</p>`+SUS.map(s=>`<button class="chip" data-cu="${s[0]}" aria-pressed="${cu===s[0]}">${s[1]}</button>`).join('')+`<br><button class="btn go" data-acc="1">اتهام را اعلام کن</button><p class="no" style="margin:8px 0 0;font-weight:700;font-size:14.5px">${am}</p>`}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;hl=null;
+ if(d.c){sel=sel.includes(d.c)?sel.filter(x=>x!==d.c):[...sel.slice(-1),d.c].slice(-2);if(sel.length===1&&!sel.includes(d.c))sel=[d.c]}
+ else if(b.id==='link'&&sel.length===2){const r=rec(sel[0],sel[1]);
+  if(!r){S.miss++;msg='این دو سرنخ با هم معنایی نمی‌سازند. شاید اول باید چیز دیگری را ثابت کنی.';mc='no';bad=true;setTimeout(()=>{bad=false;render()},450)}
+  else if(S.got.includes(r[2])){msg='این نتیجه را قبلاً گرفته‌ای.';mc='no'}
+  else{S.got.push(r[2]);msg='«'+CARD[r[2]].n+'»: '+CARD[r[2]].x;mc='ok';sel=[]}
+  save()}
+ else if(b.id==='hint'){const av=avail(),r=RC.find(r=>!S.got.includes(r[2])&&av.includes(r[0])&&av.includes(r[1]));if(r){hl=r[0];S.hint++;msg='یکی از سرنخ‌های لازم برای قدم بعدی علامت خورد.';mc='';save()}}
+ else if(d.cu){cu=d.cu}
+ else if(d.acc){
+  if(!cu)am='اول یک مظنون را انتخاب کن.';
+  else if(!S.got.includes('F')){S.miss++;am='بدون زنجیرهٔ کامل استدلال نمی‌شود کسی را متهم کرد.';save()}
+  else if(cu!=='meh'){S.miss++;am='اتهام رد شد. زنجیرهٔ استدلالت به کس دیگری اشاره می‌کند.';save()}
+  else{S.solved=true;am='';save()}}
+ else if(d.r){S={got:[],miss:0,hint:0,solved:false};sel=[];msg='';mc='';cu=null;am='';save()}
+ else return;
+ render()});
+render();
+</script>
+</body>
+</html>
