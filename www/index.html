@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#f9e8ef">
-  <meta name="description" content="یک دنیای کوچک و صورتی، مخصوص نرگس">
-  <title>برای نرگس، ماهی قشنگم ✨</title>
+  <meta name="description" content="روزی روزگاری ماهی و قورباغه؛ یک دنیای کوچک مخصوص نرگس">
+  <title>روزی روزگاری ماهی و قورباغه</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -22,14 +22,8 @@
 
   <main>
     <section class="screen welcome-screen active" id="welcome">
-      <div class="tiny-label">یک سورپرایز کوچولو برای تو</div>
-      <div class="envelope-wrap" aria-hidden="true">
-        <div class="envelope">
-          <div class="envelope-flap"></div>
-          <div class="envelope-heart">♥</div>
-        </div>
-        <span class="sparkle sparkle-a">✦</span><span class="sparkle sparkle-b">✧</span>
-      </div>
+      <div class="logo-wrap"><img class="app-logo" src="icons/logo.png" alt="لوگوی ماهی و قورباغه"><span class="sparkle sparkle-a">✦</span><span class="sparkle sparkle-b">✧</span></div>
+      <p class="app-name">روزی روزگاری<br><b>ماهی و قورباغه</b></p>
       <p class="eyebrow">سلام، عزیزم</p>
       <h1>یه دنیای کوچیک<br><span>برای گل من</span></h1>
       <p class="intro">چند دقیقه از دنیای شلوغت فاصله بگیر؛<br>یه چیز کوچیک برات آماده کردم.</p>
@@ -45,7 +39,7 @@
 
       <div class="counter-card">
         <div class="counter-number" id="daysCount">۳۰</div>
-        <div><strong>روز از شروع آشنایی‌مون</strong><small>از ۱۰ مهر ۱۴۰۵</small></div>
+        <div><strong>روز از شروع آشنایی‌مون</strong><small>از ۱۰ مرداد ۱۴۰۵</small></div>
         <span class="counter-flower">✿</span>
       </div>
 
@@ -55,6 +49,9 @@
         </button>
         <button class="menu-card" data-open="quiz">
           <span class="menu-icon">♡</span><strong>یه بازی کوچولو</strong><small>ببین چقدر حدس می‌زنی</small>
+        </button>
+        <button class="menu-card made-card" data-open="made">
+          <span class="menu-icon">🐸</span><strong>صفحه‌هایی که برات ساختم</strong><small>بازی‌ها و پرونده‌ها</small>
         </button>
         <button class="menu-card gift-card" data-open="gift">
           <span class="menu-icon">🎁</span><strong>جعبه‌ی سورپرایز</strong><small>هنوز بازش نکردی!</small>
@@ -70,6 +67,34 @@
         <button id="musicBtn" class="music-btn" aria-label="پخش یا توقف موسیقی">▶</button>
       </div>
       <p class="footer-note">با کمی ذوق، کمی شیطنت و کلی فکر برای تو ساخته شده ♡</p>
+    </section>
+
+
+    <section class="screen detail-screen" id="made">
+      <button class="back-btn" data-back>← برگشت</button>
+      <div class="section-icon">🐸🐟</div>
+      <p class="eyebrow">ساخته‌شده با عشق، فقط برای تو</p>
+      <h2>صفحه‌هایی که <span>برات ساختم</span></h2>
+      <div class="made-list">
+        <button class="case-item" data-case="cases/dushun-rahatla.html" data-title="دوشون و راحاتلا"><span class="case-ic">🌿</span><span class="case-tx"><strong>دوشون و راحاتلا</strong><small>باغ آرامش، تمرکز و حافظه</small></span><span class="case-go">‹</span></button>
+        <button class="case-item" data-open="cases"><span class="case-ic">🗂️</span><span class="case-tx"><strong>پرونده‌ها</strong><small>7 معما و بازی کارآگاهی</small></span><span class="case-go">‹</span></button>
+      </div>
+    </section>
+
+    <section class="screen detail-screen" id="cases">
+      <button class="back-btn" data-open="made">← برگشت</button>
+      <div class="section-icon">🗂️</div>
+      <p class="eyebrow">کارآگاه عزیز، پرونده‌ها منتظرتن</p>
+      <h2><span>پرونده‌ها</span></h2>
+      <div class="made-list">
+        <button class="case-item" data-case="cases/sarv-mansion.html" data-title="مرگ در عمارت سرو"><span class="case-ic">🏚️</span><span class="case-tx"><strong>مرگ در عمارت سرو</strong><small>پرونده ۱۷ · محرمانه</small></span><span class="case-go">‹</span></button>
+        <button class="case-item" data-case="cases/case-24-last-tea.html" data-title="آخرین چای"><span class="case-ic">🚆</span><span class="case-tx"><strong>آخرین چای</strong><small>پرونده ۲۴ · سخت</small></span><span class="case-go">‹</span></button>
+        <button class="case-item" data-case="cases/case-31-star-crack.html" data-title="ترک ستاره‌ای"><span class="case-ic">💎</span><span class="case-tx"><strong>ترک ستاره‌ای</strong><small>پرونده ۳۱ · سخت</small></span><span class="case-go">‹</span></button>
+        <button class="case-item" data-case="cases/digital-trace.html" data-title="ردِ دیجیتال"><span class="case-ic">💻</span><span class="case-tx"><strong>ردِ دیجیتال</strong><small>پرونده‌ی نیما هاشمی</small></span><span class="case-go">‹</span></button>
+        <button class="case-item" data-case="cases/pardeh-akhar.html" data-title="پرونده‌های شب"><span class="case-ic">🌙</span><span class="case-tx"><strong>پرونده‌های شب</strong><small>بازی کارآگاهی</small></span><span class="case-go">‹</span></button>
+        <button class="case-item" data-case="cases/khat-3-bamdad.html" data-title="خط ۳ بامداد"><span class="case-ic">🌃</span><span class="case-tx"><strong>خط ۳ بامداد</strong><small>بازی معمایی</small></span><span class="case-go">‹</span></button>
+        <button class="case-item" data-case="cases/parto.html" data-title="پرتو"><span class="case-ic">🔦</span><span class="case-tx"><strong>پرتو</strong><small>معمای نور و آینه</small></span><span class="case-go">‹</span></button>
+      </div>
     </section>
 
     <section class="screen detail-screen" id="letter">
@@ -154,10 +179,17 @@
     </section>
   </main>
 
+
+  <div class="viewer" id="viewer" aria-hidden="true">
+    <div class="viewer-bar"><button class="viewer-back" id="viewerBack">→ بستن</button><strong id="viewerTitle"></strong></div>
+    <iframe id="viewerFrame" title="صفحه" allow="autoplay; fullscreen"></iframe>
+  </div>
   <div class="toast" id="toast" role="status"></div>
   <audio id="backgroundMusic" src="assets/music.mp3" loop preload="none"></audio>
   <script src="data.js"></script>
   <script src="extras.js"></script>
+  <script src="made.js"></script>
+  <script src="fun.js"></script>
   <script src="script.js"></script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>

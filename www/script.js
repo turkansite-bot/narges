@@ -25,7 +25,7 @@ document.querySelectorAll("[data-back]").forEach(button => {
 });
 
 // Count full days since 2 October 2026, using the visitor's local calendar date.
-const startDate = new Date(2026, 9, 2);
+const startDate = new Date(2026, 7, 1);
 function updateDays() {
   const today = new Date();
   const todayLocal = new Date(today.getFullYear(), today.getMonth(), today.getDate());

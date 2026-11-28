@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>دوشون و راحاتلا</title>
+<style>
+  :root{
+    --maroon:#7C9473;
+    --maroon-dark:#1E2B20;
+    --cream:#F6F1E4;
+    --gold:#C4A46A;
+    --gold-light:#D9C08F;
+    --leaf:#6E8F5C;
+    --blue:#8FB0C4;
+    --plum:#293A2B;
+    --calm-good:#7C9473;
+    --calm-bad:#B98A6A;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:manipulation; overscroll-behavior:none; }
+  canvas { touch-action:none; }
+  html, body { height:100%; overflow:hidden; background:var(--maroon-dark); font-family:'Vazirmatn','Segoe UI',Tahoma,sans-serif; touch-action:manipulation; }
+  #app {
+    position:relative; width:100%; height:100%;
+    background: radial-gradient(ellipse at 50% -10%, var(--maroon) 0%, var(--plum) 45%, var(--maroon-dark) 100%);
+    overflow:hidden;
+  }
+  .tile-border { position:absolute; left:0; right:0; height:12px; background-image:repeating-linear-gradient(45deg, var(--gold) 0 7px, transparent 7px 14px); opacity:0.35; z-index:30; }
+  .tile-border.top{ top:0; } .tile-border.bottom{ bottom:0; }
+
+  #app { transition: background 1.4s ease; }
+  body.time-morning #app { background: radial-gradient(ellipse at 50% -10%, #8FB0A0 0%, #648A6E 45%, #3F5A48 100%); }
+  body.time-noon #app { background: radial-gradient(ellipse at 50% -10%, #86AABB 0%, #5F8A78 45%, #3C5A4A 100%); }
+  body.time-sunset #app { background: radial-gradient(ellipse at 50% -10%, #B08E58 0%, #7E7448 45%, #46563C 100%); }
+  body.time-night #app { background: radial-gradient(ellipse at 50% -10%, #2A3B2C 0%, #1E2B20 45%, #101a12 100%); }
+
+  /* Calm Mode: hide score, timers and life indicators app-wide */
+  .calm-active #game-stat,
+  .calm-active #catch-hearts,
+  .calm-active #odd-timerbar,
+  .calm-active .g-stars { display:none !important; }
+
+  @keyframes popIn { from{ opacity:0; transform:scale(0.85) translateY(10px);} to{ opacity:1; transform:scale(1) translateY(0);} }
+  @keyframes pulseStat { 0%{ transform:scale(1);} 30%{ transform:scale(1.25); color:var(--gold-light);} 100%{ transform:scale(1);} }
+  @keyframes shakeX { 0%,100%{ opacity:1;} 50%{ opacity:0.55;} }
+  @keyframes floatUp { 0%{ transform:translateY(0); opacity:0.9;} 100%{ transform:translateY(-90px); opacity:0;} }
+  @keyframes confettiFall { 0%{ transform:translateY(-10px) rotate(0deg); opacity:0.85;} 100%{ transform:translateY(260px) rotate(80deg); opacity:0;} }
+  @keyframes levelGlow { 0%{ box-shadow:0 0 0 0 rgba(217,192,143,0.35);} 100%{ box-shadow:0 0 0 14px rgba(217,192,143,0);} }
+  @keyframes popScore { 0%{ transform:scale(0.85); opacity:0;} 100%{ transform:scale(1); opacity:1;} }
+  @keyframes driftCloud { from{ transform:translateX(-15vw);} to{ transform:translateX(115vw);} }
+  @keyframes swayLeaf { 0%,100%{ transform:rotate(-2deg);} 50%{ transform:rotate(2deg);} }
+  @keyframes rippleWater { 0%,100%{ transform:scale(1); opacity:0.5;} 50%{ transform:scale(1.06); opacity:0.3;} }
+  @keyframes twinkle { 0%,100%{ opacity:0.3;} 50%{ opacity:1;} }
+  @keyframes driftButterfly { 0%{ transform:translate(0,0) rotate(0deg);} 25%{ transform:translate(30px,-14px) rotate(8deg);} 50%{ transform:translate(55px,4px) rotate(-4deg);} 75%{ transform:translate(25px,16px) rotate(6deg);} 100%{ transform:translate(0,0) rotate(0deg);} }
+  @keyframes breathePulse { 0%,100%{ transform:scale(0.85); } 50%{ transform:scale(1.15); } }
+  .pulse { animation: pulseStat 0.35s ease; }
+  .shake { animation: shakeX 0.4s ease; }
+
+  #intro { position:absolute; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; text-align:center;
+    background:radial-gradient(ellipse at 50% 30%, #2A3B2C, #101a12); opacity:1; transition:opacity 1.4s ease; }
+  #intro.hide { opacity:0; pointer-events:none; }
+  .intro-inner { animation:popIn 1.6s ease both; padding:0 30px; }
+  .intro-inner h2 { color:var(--cream); font-size:22px; margin:12px 0 6px; }
+  .intro-inner p { color:#cdd9c4; font-size:14px; margin-bottom:26px; }
+
+  /* ---------- HUB ---------- */
+  #hub { position:absolute; inset:0; display:flex; flex-direction:column; overflow:hidden; }
+
+  /* garden scene strip */
+  #garden-scene {
+    position:relative; flex-shrink:0; height:150px; overflow:hidden;
+    background:linear-gradient(180deg, rgba(143,176,196,0.18), transparent 70%);
+  }
+  .cloud { position:absolute; left:0; top:14px; font-size:20px; opacity:0.65; animation:driftCloud 70s linear infinite; }
+  .cloud.c2 { top:34px; font-size:15px; opacity:0.5; animation-duration:95s; animation-delay:-30s; }
+  #sun-moon { position:absolute; top:12px; left:14px; font-size:26px; transition:opacity 0.8s ease; }
+  .star { position:absolute; width:3px; height:3px; border-radius:50%; background:var(--cream); opacity:0; animation:twinkle 3s ease-in-out infinite; }
+  body:not(.time-night) .star, body:not(.time-night) .firefly { opacity:0 !important; animation:none !important; }
+  body.time-night .cloud { opacity:0.12; }
+  .star.s1{ top:16px; left:30%; } .star.s2{ top:28px; left:55%; animation-delay:0.6s; }
+  .star.s3{ top:10px; left:70%; animation-delay:1.2s; } .star.s4{ top:40px; left:20%; animation-delay:1.8s; }
+  .star.s5{ top:22px; left:85%; animation-delay:0.3s; }
+  .firefly { position:absolute; width:5px; height:5px; border-radius:50%; background:var(--gold-light); bottom:40px;
+    box-shadow:0 0 6px 2px rgba(217,192,143,0.7); animation:twinkle 2.2s ease-in-out infinite; }
+  .firefly.f1{ left:60%; bottom:50px; } .firefly.f2{ left:72%; bottom:30px; animation-delay:0.7s; }
+  .firefly.f3{ left:66%; bottom:65px; animation-delay:1.4s; }
+  #tree { position:absolute; bottom:0; right:8%; font-size:64px; transform-origin:bottom center; animation:swayLeaf 6s ease-in-out infinite; }
+  #bench { position:absolute; bottom:6px; right:34%; font-size:26px; opacity:0.9; }
+  #lantern { position:absolute; bottom:34px; left:12%; font-size:22px; opacity:0.85; }
+  .butterfly { position:absolute; bottom:56px; right:30%; font-size:18px; animation:driftButterfly 9s ease-in-out infinite; }
+  #pond { position:absolute; bottom:0; left:6%; width:110px; height:34px; border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(143,176,196,0.55), rgba(143,176,196,0.15)); }
+  #pond-ripple { position:absolute; inset:6px; border-radius:50%; border:1px solid rgba(246,241,228,0.35); animation:rippleWater 4s ease-in-out infinite; }
+
+  #hub-top-row { display:flex; align-items:center; justify-content:space-between; padding:2px 16px 10px; flex-shrink:0; }
+  #hub-title-wrap { text-align:center; flex:1; }
+  #hub-title-wrap h1 { color:var(--cream); font-size:22px; text-shadow:0 2px 0 rgba(0,0,0,0.15); }
+  #hub-tagline { color:#cdd9c4; font-size:11.5px; margin-top:2px; }
+  #daynight-btn, #calm-toggle-btn {
+    background:rgba(246,241,228,0.12); border:1px solid rgba(217,192,143,0.4); color:var(--cream);
+    font-size:16px; border-radius:16px; padding:8px 10px; cursor:pointer; flex-shrink:0;
+  }
+  #calm-toggle-btn.active { background:linear-gradient(180deg,var(--gold-light),var(--gold)); color:var(--maroon-dark); font-weight:700; }
+
+  #hub-body { flex:1; overflow-y:auto; padding:6px 18px 20px; }
+
+  #today-card, #suggest-card, #progress-card, #session-card, #library-card, #sound-card {
+    background:rgba(30,43,32,0.4); border:1px solid rgba(217,192,143,0.3); border-radius:16px;
+    padding:12px 14px; margin-bottom:12px;
+  }
+  .today-title, .suggest-title { color:var(--gold-light); font-size:12px; font-weight:700; margin-bottom:8px; }
+  .today-row { display:flex; flex-wrap:wrap; gap:8px; }
+  .today-item { font-size:11.5px; color:#d7e2cf; background:rgba(246,241,228,0.08); border-radius:12px; padding:6px 10px; opacity:0.6; transition:opacity 0.3s ease; }
+  .today-item.done { opacity:1; background:rgba(124,148,115,0.35); }
+
+  #suggest-row, #session-row { display:flex; gap:8px; }
+  .suggest-btn {
+    flex:1; font-family:inherit; font-size:12.5px; font-weight:700; color:var(--cream);
+    background:rgba(246,241,228,0.1); border:1px solid rgba(217,192,143,0.35); border-radius:12px;
+    padding:10px 4px; cursor:pointer;
+  }
+  .suggest-btn:active { transform:scale(0.96); }
+  .suggest-btn.active { background:rgba(217,192,143,0.35); }
+
+  #sound-row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .sound-btn {
+    flex:1; font-family:inherit; font-size:11.5px; color:var(--cream); background:rgba(246,241,228,0.08);
+    border:1px solid rgba(217,192,143,0.3); border-radius:12px; padding:8px 2px; cursor:pointer;
+  }
+  .sound-btn.active { background:linear-gradient(180deg,var(--gold-light),var(--gold)); color:var(--maroon-dark); font-weight:700; }
+  #sound-volume-row { display:flex; align-items:center; gap:8px; }
+  #sound-volume { flex:1; accent-color:var(--gold); }
+  #mute-all-btn { background:none; border:none; font-size:15px; cursor:pointer; opacity:0.85; }
+  #mute-all-btn.active { opacity:1; filter:drop-shadow(0 0 4px var(--gold-light)); }
+
+  #streak-msg { color:var(--cream); font-size:12.5px; margin-bottom:6px; }
+  #week-chart-row { color:#cdd9c4; font-size:12px; }
+  #week-chart { color:var(--gold-light); font-size:15px; letter-spacing:1px; }
+
+  #fav-filter-row { display:flex; gap:8px; margin-bottom:12px; }
+  .chip {
+    font-family:inherit; font-size:11.5px; color:var(--cream); background:rgba(246,241,228,0.08);
+    border:1px solid rgba(217,192,143,0.3); border-radius:14px; padding:6px 12px; cursor:pointer;
+  }
+  .chip.active { background:linear-gradient(180deg,var(--gold-light),var(--gold)); color:var(--maroon-dark); font-weight:700; }
+
+  .cat-header { color:var(--gold-light); font-size:13px; font-weight:700; margin:14px 2px 8px; display:flex; align-items:center; gap:6px; }
+  #hub-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding-bottom:20px; }
+  .game-card {
+    position:relative;
+    background:rgba(30,43,32,0.5); border:1px solid rgba(217,192,143,0.35); border-radius:16px;
+    padding:14px 10px; text-align:center; color:var(--cream); cursor:pointer;
+    animation:popIn 0.4s ease both;
+    transition:transform 0.12s ease;
+  }
+  .g-fav-btn {
+    position:absolute; top:6px; left:6px; background:none; border:none; font-size:13px; padding:4px; cursor:pointer; opacity:0.8;
+  }
+  .game-card:active { transform:scale(0.94); }
+  .game-card .g-icon { font-size:28px; margin-bottom:6px; display:block; }
+  .game-card .g-title { font-size:13.5px; font-weight:700; margin-bottom:4px; }
+  .game-card .g-desc { font-size:10px; color:#c9b89a; line-height:1.5; min-height:28px; }
+  .g-stars { margin-top:8px; font-size:13px; letter-spacing:2px; color:var(--gold); }
+
+  /* ---------- GAME SHELL ---------- */
+  #game-screen { position:absolute; inset:0; display:none; flex-direction:column; }
+  #game-header { display:flex; align-items:center; justify-content:space-between; padding:18px 16px 10px; flex-shrink:0; z-index:10; }
+  #back-btn {
+    background:rgba(30,43,32,0.6); border:1px solid rgba(217,192,143,0.5); color:var(--cream);
+    font-size:16px; border-radius:20px; padding:7px 16px; cursor:pointer; font-family:inherit;
+  }
+  #back-btn:active { transform:scale(0.94); }
+  #game-title { color:var(--cream); font-size:16px; font-weight:700; }
+  #game-stat { color:var(--gold-light); font-size:15px; font-weight:700; min-width:60px; text-align:left; display:inline-block; }
+  #game-body { flex:1; position:relative; overflow:hidden; }
+
+  #end-overlay {
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(24,36,27,0.86); backdrop-filter:blur(3px); z-index:40; text-align:center; padding:0 30px;
+    flex-direction:column; overflow:hidden;
+  }
+  #end-overlay h2 { color:var(--cream); font-size:26px; margin-bottom:8px; text-shadow:0 3px 0 var(--maroon); animation:popIn 0.4s ease both; }
+  #end-stars { font-size:32px; letter-spacing:6px; color:var(--gold); margin-bottom:8px; animation:popIn 0.5s ease 0.1s both; }
+  #end-stats { color:#d8c3a5; font-size:13px; margin-bottom:8px; line-height:1.8; animation:popIn 0.5s ease 0.15s both; }
+  #end-xp { color:var(--gold-light); font-size:13px; font-weight:700; margin-bottom:20px; animation:popIn 0.5s ease 0.2s both; }
+  #confetti-layer { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
+  .confetti-piece { position:absolute; top:-20px; font-size:18px; animation:confettiFall 1.8s ease-in forwards; }
+  .btn-row { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; z-index:2; animation:popIn 0.5s ease 0.25s both; }
+  button.primary {
+    font-family:inherit; font-size:16px; font-weight:700; color:var(--maroon-dark);
+    background:linear-gradient(180deg,var(--gold-light),var(--gold)); border:none; border-radius:26px;
+    padding:10px 20px; cursor:pointer; box-shadow:0 3px 0 #8a6f1a;
+  }
+  button.secondary {
+    font-family:inherit; font-size:16px; font-weight:700; color:var(--cream);
+    background:rgba(242,232,213,0.12); border:1px solid rgba(242,232,213,0.4); border-radius:26px;
+    padding:10px 18px; cursor:pointer; font-size:14px;
+  }
+  button:active{ transform:translateY(2px); }
+
+  #levelup-toast {
+    position:absolute; top:70px; left:50%; transform:translateX(-50%) translateY(-20px); z-index:60;
+    background:linear-gradient(180deg,var(--gold-light),var(--gold)); color:var(--maroon-dark);
+    font-weight:900; font-size:14px; border-radius:20px; padding:10px 20px; opacity:0;
+    transition:all 0.4s cubic-bezier(.34,1.56,.64,1); box-shadow:0 6px 18px rgba(0,0,0,0.4); white-space:nowrap;
+  }
+  #levelup-toast.show { opacity:1; transform:translateX(-50%) translateY(0); animation:levelGlow 1.2s ease-out; }
+
+  /* generic center message */
+  .center-msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:0 30px; }
+  .center-msg h3 { color:var(--cream); font-size:20px; margin-bottom:10px; }
+  .center-msg p { color:#d8c3a5; font-size:13px; line-height:1.8; margin-bottom:20px; max-width:300px; }
+
+  /* ---------- STROOP ---------- */
+  #stroop-word { font-size:44px; font-weight:900; text-align:center; margin-top:8%; transition:transform 0.15s ease; }
+  #stroop-sub { text-align:center; color:#d8c3a5; font-size:12px; margin-bottom:6%; }
+  #stroop-swatches { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:0 30px; }
+  .swatch-btn { height:70px; border-radius:16px; border:2px solid rgba(255,255,255,0.25); cursor:pointer; transition:transform 0.1s ease; }
+  .swatch-btn:active { transform:scale(0.93); }
+
+  /* ---------- SEQUENCE ---------- */
+  #seq-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:16px; height:100%; align-content:center; }
+  .seq-tile {
+    background:rgba(242,232,213,0.12); border:1px solid rgba(201,162,39,0.4); color:var(--cream);
+    border-radius:10px; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center;
+    aspect-ratio:1; cursor:pointer; transition:transform 0.1s ease;
+  }
+  .seq-tile:active { transform:scale(0.9); }
+  .seq-tile.done { background:rgba(76,100,68,0.5); color:#a9c9a0; transform:scale(0.94); }
+  .seq-tile.wrong { background:rgba(185,138,106,0.55); }
+
+  /* ---------- SIMON ---------- */
+  #simon-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:20px; max-width:320px; margin:0 auto; height:100%; align-content:center; }
+  .simon-pad { aspect-ratio:1; border-radius:18px; opacity:0.55; cursor:pointer; border:2px solid rgba(0,0,0,0.2); transition:transform 0.1s ease, opacity 0.15s ease; }
+  .simon-pad:active { transform:scale(0.94); }
+  .simon-pad.lit { opacity:1; box-shadow:0 0 20px 4px rgba(255,255,255,0.5); transform:scale(1.03); }
+  .simon-pad[data-c="0"]{ background:#C8574F; } .simon-pad[data-c="1"]{ background:#4F86B8; }
+  .simon-pad[data-c="2"]{ background:#5FA05A; } .simon-pad[data-c="3"]{ background:#D9B84A; }
+  #simon-msg { text-align:center; color:var(--cream); font-size:14px; padding-top:10px; }
+
+  /* ---------- MEMORY MATCH ---------- */
+  #memory-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:16px; height:100%; align-content:center; }
+  .mem-card {
+    aspect-ratio:0.8; background:linear-gradient(180deg,var(--gold-light),var(--gold)); border-radius:10px;
+    display:flex; align-items:center; justify-content:center; font-size:24px; cursor:pointer;
+    box-shadow:0 3px 0 #8a6f1a; transition:transform 0.15s ease;
+  }
+  .mem-card:active { transform:scale(0.92); }
+  .mem-card.flipped { animation:popIn 0.2s ease; }
+  .mem-card.flipped, .mem-card.matched { background:rgba(242,232,213,0.15); box-shadow:none; }
+  .mem-card.matched { opacity:0.4; }
+
+  /* ---------- REACTION ---------- */
+  #reaction-zone { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; cursor:pointer; transition:background 0.15s ease; }
+  #reaction-zone.wait { background:rgba(185,138,106,0.28); }
+  #reaction-zone.go { background:rgba(76,100,68,0.55); }
+  #reaction-zone.early { background:rgba(24,36,27,0.7); }
+  #reaction-label { color:var(--cream); font-size:20px; font-weight:700; }
+  #reaction-sub { color:#d8c3a5; font-size:13px; margin-top:8px; }
+
+  /* ---------- ODD ONE OUT ---------- */
+  #odd-grid { display:grid; gap:10px; padding:20px; height:100%; align-content:center; justify-items:center; }
+  .odd-cell { font-size:30px; display:flex; align-items:center; justify-content:center; width:100%; height:100%; cursor:pointer; transition:transform 0.1s ease; }
+  .odd-cell:active { transform:scale(0.88); }
+  #odd-timerbar { position:absolute; top:0; left:0; height:4px; background:var(--gold-light); z-index:20; }
+
+  /* ---------- FOCUS DOT ---------- */
+  #focus-target-label { text-align:center; color:var(--cream); font-size:14px; padding-top:10px; }
+  #focus-target-label b { color:var(--gold-light); }
+  #focus-zone { position:absolute; inset:0; top:60px; display:flex; align-items:center; justify-content:center; }
+  #focus-dot { width:90px; height:90px; border-radius:50%; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,0.4); transition:transform 0.1s ease; }
+  #focus-dot:active { transform:scale(0.92); }
+
+  /* ---------- CUPS (shell game) ---------- */
+  #cups-zone { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #cups-msg { color:var(--cream); font-size:14px; margin-bottom:20px; text-align:center; padding:0 30px; }
+  #cups-row { display:flex; gap:18px; }
+  .cup {
+    width:78px; height:90px; position:relative; cursor:pointer;
+    transition:transform 0.4s ease-in-out;
+  }
+  .cup .cup-body {
+    width:100%; height:100%; background:linear-gradient(180deg,var(--gold-light),var(--gold));
+    border-radius:14px 14px 22px 22px; box-shadow:0 5px 0 #8a6f1a, 0 8px 14px rgba(0,0,0,0.4);
+    display:flex; align-items:flex-end; justify-content:center; font-size:26px; padding-bottom:8px;
+    transition:transform 0.4s ease;
+  }
+  .cup.lifted .cup-body { transform:translateY(-40px) rotate(-8deg); }
+  .cup-ball { font-size:24px; }
+
+  /* ---------- DIGIT SPAN ---------- */
+  #digits-display { display:flex; align-items:center; justify-content:center; height:45%; }
+  #digits-display span { font-size:60px; font-weight:900; color:var(--gold-light); animation:popIn 0.25s ease; }
+  #digits-pad { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:14px 20px; }
+  .digit-btn {
+    background:rgba(242,232,213,0.12); border:1px solid rgba(201,162,39,0.4); color:var(--cream);
+    border-radius:10px; font-size:18px; font-weight:700; aspect-ratio:1; cursor:pointer; transition:transform 0.1s ease;
+  }
+  .digit-btn:active { transform:scale(0.9); }
+  .digit-btn.used { opacity:0.25; pointer-events:none; }
+  #digits-answer { text-align:center; color:var(--cream); font-size:22px; letter-spacing:4px; min-height:30px; margin-bottom:8px; font-weight:700; }
+
+  /* ---------- COLOR COUNT ---------- */
+  #count-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; padding:16px; height:55%; align-content:center; }
+  .count-dot { width:100%; aspect-ratio:1; border-radius:50%; }
+  #count-question { text-align:center; color:var(--cream); font-size:15px; margin:8px 0; min-height:22px; }
+  #count-options { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:0 20px; }
+  .count-opt {
+    background:rgba(242,232,213,0.12); border:1px solid rgba(201,162,39,0.4); color:var(--cream);
+    border-radius:12px; font-size:18px; font-weight:700; padding:14px 0; cursor:pointer; transition:transform 0.1s ease;
+  }
+  .count-opt:active { transform:scale(0.92); }
+
+  /* ---------- FALLING LETTERS ---------- */
+  #letters-target { position:absolute; top:8px; left:0; right:0; text-align:center; color:var(--cream); font-size:14px; z-index:5; }
+  #letters-target b { color:var(--gold-light); font-size:22px; }
+
+  /* ---------- SVG icons ---------- */
+  .ic { width:1em; height:1em; display:inline-block; vertical-align:-0.18em; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+  .ic.col { fill:none; stroke:none; }
+  .ic.dim { opacity:0.35; }
+  .ic.m { margin-inline-end:5px; }
+  .ic.ms { margin-inline-start:6px; }
+  i[data-ic] { display:inline-flex; font-style:normal; }
+  i[data-ic].m { margin-inline-end:5px; }
+  i[data-ic].ms { margin-inline-start:6px; }
+  [data-ic] > .ic { width:1em; height:1em; }
+  .cloud { font-size:30px; } .cloud.c2 { font-size:22px; }
+  #sun-moon { font-size:30px; line-height:1; }
+  #bench { font-size:32px; } #lantern { font-size:30px; } .butterfly { font-size:22px; }
+  #tree, #bench, #lantern, .butterfly, .cloud, #sun-moon { line-height:1; }
+  .game-card .g-icon { color:var(--gold-light); font-size:30px; line-height:1; }
+  .game-card .g-icon .ic { width:30px; height:30px; }
+  .g-fav-btn { color:var(--cream); line-height:1; }
+  .g-fav-btn.on { color:var(--gold-light); }
+  .g-fav-btn .ic { width:15px; height:15px; }
+  .g-stars { display:flex; justify-content:center; align-items:center; min-height:16px; }
+  .g-stars .ic { width:13px; height:13px; margin:0 1px; }
+  #end-stars .ic, #end-xp .ic { width:1em; height:1em; }
+  #end-h2 { }
+  #end-overlay h2 .ic { width:24px; height:24px; color:var(--gold-light); vertical-align:-3px; }
+  #daynight-btn .ic, #calm-toggle-btn .ic { width:17px; height:17px; vertical-align:-3px; }
+  #mute-all-btn .ic { width:18px; height:18px; color:var(--cream); }
+  .cat-header .ic { width:16px; height:16px; vertical-align:-3px; }
+  .today-item .ic { width:14px; height:14px; vertical-align:-2px; }
+  .mem-card .ic { width:48px; height:48px; }
+  .odd-cell .ic { width:100%; max-width:76px; height:auto; aspect-ratio:1; }
+  .cup-ball .ic { width:30px; height:30px; }
+  #digits-display span .ic { width:60px; height:60px; }
+  .confetti-piece .ic { width:1em; height:1em; }
+  #catch-hearts .ic { width:18px; height:18px; color:var(--cream); }
+  .intro-inner [data-ic] .ic { width:60px; height:60px; }
+
+  #lang-btn{position:absolute;top:12px;right:12px;z-index:40;padding:6px 12px;border-radius:14px;border:1px solid rgba(217,192,143,0.5);background:rgba(30,43,32,0.55);color:var(--cream);font:600 12px 'Vazirmatn','Segoe UI',Tahoma,sans-serif;cursor:pointer;}
+  #lang-btn:active{transform:scale(0.96);}
+
+  /* ===== Frog & Fish story ===== */
+  #pond-card{background:rgba(30,43,32,0.4);border:1px solid rgba(217,192,143,0.3);border-radius:16px;padding:12px 14px;margin-bottom:12px;}
+  #pond-svg{display:block;width:100%;height:auto;border-radius:12px;background:rgba(143,176,196,0.10);}
+  #pond-caption{margin-top:8px;text-align:center;color:var(--cream);font-size:12.5px;min-height:18px;}
+  #pond-svg .p-actor{cursor:pointer;}
+  .p-wave{animation:pWave 3.2s linear infinite;} @keyframes pWave{to{transform:translateX(40px);}}
+  .p-pad{animation:pPad 4s ease-in-out infinite;} .p-pad.d2{animation-delay:-1.3s;} .p-pad.d3{animation-delay:-2.6s;}
+  @keyframes pPad{0%,100%{transform:translateY(0);}50%{transform:translateY(1px);}}
+  #p-frog .p-art{animation:pBreath 3.2s ease-in-out infinite;} @keyframes pBreath{0%,100%{transform:scaleY(1);}50%{transform:scaleY(1.035);}}
+  #p-frog[data-mood=sad] .p-art{animation:none;transform:scaleY(.93);}
+  #p-fish .p-art{animation:pBob 2.6s ease-in-out infinite;} @keyframes pBob{0%,100%{transform:translateY(-1.2px);}50%{transform:translateY(1.2px);}}
+  .p-tail{transform-origin:17px 0px;animation:pWag .9s ease-in-out infinite;} #p-fish.fast .p-tail{animation-duration:.38s;}
+  @keyframes pWag{0%,100%{transform:rotate(-13deg);}50%{transform:rotate(13deg);}}
+  .p-pfin{transform-origin:0px 0px;animation:pFin 1.2s ease-in-out infinite;} @keyframes pFin{0%,100%{transform:rotate(-14deg);}50%{transform:rotate(14deg);}}
+  .p-blink{transform-box:fill-box;transform-origin:center;transition:transform .08s;} .p-blinking .p-blink{transform:scaleY(.08);}
+  .p-pupils{transform:translate(var(--lx,0px),var(--ly,0px));transition:transform .3s;}
+  .p-cheek{opacity:.6;transition:opacity .4s;}
+  .m-happy,.m-sad{fill:none;stroke:#27402B;stroke-width:1.8;stroke-linecap:round;transition:opacity .2s;}
+  .m-sad,.m-open,.p-tear,.p-brow,.p-anger,.f-eye-love,.f-m-angry,.p-flower,.p-fflower{opacity:0;transition:opacity .25s;}
+  #p-frog[data-mood=sad] .m-happy,#p-frog[data-mood=ribbit] .m-happy{opacity:0;}
+  #p-frog[data-mood=sad] .m-sad{opacity:1;} #p-frog[data-mood=ribbit] .m-open{opacity:1;}
+  #p-frog[data-mood=love] .p-cheek{opacity:1;}
+  #p-frog[data-mood=sad] .p-tear{opacity:1;animation:pTear 1.6s ease-in infinite;}
+  @keyframes pTear{0%{transform:translateY(0);opacity:1;}100%{transform:translateY(14px);opacity:0;}}
+  #p-frog .p-flower.on,#p-fish .p-fflower.on{opacity:1;}
+  .f-m-happy{fill:none;stroke:#3a2418;stroke-width:1.5;stroke-linecap:round;} .f-m-angry{fill:none;stroke:#3a2418;stroke-width:1.5;stroke-linecap:round;}
+  .p-brow{stroke:#3a2418;stroke-width:1.6;stroke-linecap:round;} .f-eye-love{fill:none;stroke:#2a2018;stroke-width:1.6;stroke-linecap:round;}
+  #p-fish[data-mood=angry] .p-brow,#p-fish[data-mood=angry] .p-anger,#p-fish[data-mood=angry] .f-m-angry{opacity:1;}
+  #p-fish[data-mood=angry] .f-m-happy{opacity:0;}
+  #p-fish[data-mood=angry] .p-anger g{animation:pAng .5s ease-in-out infinite;transform-origin:0px 0px;}
+  @keyframes pAng{0%,100%{transform:scale(1);}50%{transform:scale(1.3);}}
+  #p-fish[data-mood=love] .f-eye{opacity:0;} #p-fish[data-mood=love] .f-eye-love{opacity:1;} #p-fish[data-mood=love] .p-fcheek{opacity:1;}
+  .p-fcheek{opacity:.55;transition:opacity .4s;}
+  .p-tap.hit{animation:pSquash .5s ease;} @keyframes pSquash{0%{transform:scale(1,1);}30%{transform:scale(1.14,.86);}60%{transform:scale(.94,1.1);}100%{transform:scale(1,1);}}
+  #p-cloud{opacity:0;transition:opacity .8s;} #pond-svg.sulk #p-cloud{opacity:1;}
+  .p-rain{stroke:#8FC4E8;stroke-width:1.4;stroke-linecap:round;animation:pRain .8s linear infinite;} .p-rain.r2{animation-delay:-.27s;} .p-rain.r3{animation-delay:-.53s;}
+  @keyframes pRain{0%{transform:translateY(-4px);opacity:0;}30%{opacity:1;}100%{transform:translateY(22px);opacity:0;}}
+  .p-rip{fill:none;stroke:rgba(255,255,255,.65);stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:pRip .95s ease-out forwards;}
+  @keyframes pRip{from{transform:scale(.2);opacity:.9;}to{transform:scale(1);opacity:0;}}
+  .p-drop{fill:#DDF1F7;animation:pDrop .9s ease-out forwards;}
+  @keyframes pDrop{0%{transform:translate(0,0);opacity:1;}50%{transform:translate(calc(var(--dx)*.6),var(--dy));opacity:1;}100%{transform:translate(var(--dx),8px);opacity:0;}}
+  .p-heartf{animation:pHeart 2.1s ease-out forwards;opacity:0;}
+  @keyframes pHeart{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4);}15%{opacity:1;}100%{opacity:0;transform:translate(var(--x),calc(var(--y) - 44px)) scale(1.15);}}
+  .p-say{opacity:0;animation:pSay 1.9s ease forwards;}
+  @keyframes pSay{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(.6);}12%{opacity:1;transform:translate(var(--x),var(--y)) scale(1);}85%{opacity:1;transform:translate(var(--x),var(--y)) scale(1);}100%{opacity:0;transform:translate(var(--x),calc(var(--y) - 5px)) scale(1);}}
+  .p-bub{fill:none;stroke:rgba(255,255,255,.7);stroke-width:1;animation:pBub 1.5s ease-out forwards;}
+  @keyframes pBub{0%{transform:translateY(0);opacity:.9;}100%{transform:translateY(-24px);opacity:0;}}
+  .p-night{opacity:0;transition:opacity 1.4s;pointer-events:none;} body.time-night .p-night{opacity:.32;}
+  @media (prefers-reduced-motion: reduce){ .p-wave,.p-pad,.p-tail,.p-pfin,#p-frog .p-art,#p-fish .p-art{animation:none;} }
+
+  /* ===== more moods & effects ===== */
+  #p-frog[data-mood=surprise] .m-happy,#p-frog[data-mood=laugh] .m-happy,#p-frog[data-mood=sing] .m-happy{opacity:0;}
+  #p-frog[data-mood=surprise] .m-open,#p-frog[data-mood=laugh] .m-open,#p-frog[data-mood=sing] .m-open{opacity:1;}
+  #p-frog[data-mood=laugh] .p-blink,#p-frog[data-mood=sleep] .p-blink{transform:scaleY(.14);}
+  #p-frog[data-mood=shy] .p-cheek{opacity:1;}
+  .f-m-open,.f-tear{opacity:0;transition:opacity .25s;}
+  #p-fish[data-mood=surprise] .f-m-happy,#p-fish[data-mood=laugh] .f-m-happy,#p-fish[data-mood=sing] .f-m-happy,#p-fish[data-mood=sad] .f-m-happy{opacity:0;}
+  #p-fish[data-mood=surprise] .f-m-open,#p-fish[data-mood=laugh] .f-m-open,#p-fish[data-mood=sing] .f-m-open{opacity:1;}
+  #p-fish[data-mood=sad] .f-m-angry{opacity:1;}
+  #p-fish[data-mood=sad] .f-tear{opacity:1;animation:pTear 1.5s ease-in infinite;}
+  #p-fish[data-mood=laugh] .f-eye,#p-fish[data-mood=sleep] .f-eye{opacity:0;}
+  #p-fish[data-mood=laugh] .f-eye-love,#p-fish[data-mood=sleep] .f-eye-love{opacity:1;}
+  #p-fish[data-mood=shy] .p-fcheek{opacity:1;}
+  #p-frog[data-mood=laugh] .p-tap,#p-fish[data-mood=laugh] .p-tap{animation:pShake .18s linear infinite;}
+  @keyframes pShake{0%,100%{transform:translateX(-.8px);}50%{transform:translateX(.8px);}}
+  .dance .p-hop{animation:pDance .7s ease-in-out infinite;}
+  @keyframes pDance{0%,100%{transform:translateY(0) rotate(-8deg);}50%{transform:translateY(-4px) rotate(8deg);}}
+  .sway .p-lean{animation:pSway 1.2s ease-in-out infinite;}
+  @keyframes pSway{0%,100%{transform:rotate(-4deg);}50%{transform:rotate(4deg);}}
+  .p-pearl,.p-leaf,#p-rainbow,#p-rainfall,#p-bigcloud{opacity:0;transition:opacity .6s;}
+  .p-pearl.on,.p-leaf.on{opacity:1;} #p-rainbow.on{opacity:.8;}
+  .rainy #p-rainfall,.rainy #p-bigcloud{opacity:1;}
+  .p-fall{stroke:#BEE3F5;stroke-width:1.2;stroke-linecap:round;animation:pFall .75s linear infinite;}
+  @keyframes pFall{0%{transform:translateY(-12px);}100%{transform:translateY(98px);}}
+  .p-dim{opacity:0;transition:opacity 1s;pointer-events:none;} .rainy .p-dim{opacity:.22;} .dim .p-dim{opacity:.36;}
+  .p-bwing{transform-origin:0px 0px;animation:pFlap .22s ease-in-out infinite alternate;}
+  @keyframes pFlap{from{transform:scaleX(1);}to{transform:scaleX(.35);}}
+
+  /* ===== couple, book, bath, stars, sound icon ===== */
+  .pond-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;} .pond-head .today-title{margin:0;}
+  .pond-snd{width:30px;height:30px;border-radius:50%;border:1px solid rgba(217,192,143,0.4);background:rgba(246,241,228,0.08);color:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+  .pond-snd:active{transform:scale(.92);} .pond-snd svg{width:17px;height:17px;} .pond-snd .x{opacity:0;} .pond-snd.off .x{opacity:1;} .pond-snd.off .w{opacity:0;}
+  .f-m-happy,.f-m-angry{stroke:#C2406A;}
+  .p-book,.p-sponge,.p-foam{opacity:0;transition:opacity .3s;} .p-book.on,.p-sponge.on,.p-foam.on{opacity:1;}
+  .p-page{transform-origin:0px 0px;animation:pPage 2.8s ease-in-out infinite;}
+  @keyframes pPage{0%,58%{transform:scaleX(1);opacity:1;}78%{transform:scaleX(0);opacity:1;}100%{transform:scaleX(-1);opacity:0;}}
+  #p-duck{opacity:0;transition:opacity .5s;animation:pPad 2s ease-in-out infinite;} .bath #p-duck{opacity:1;}
+  .shower #p-cloud{opacity:1;} .shower #p-cloud g{fill:#EEF3F6;}
+  #p-stars{opacity:0;transition:opacity 1.2s;} .starry #p-stars{opacity:1;}
+  .p-tw{animation:pTw 2.2s ease-in-out infinite;} @keyframes pTw{0%,100%{opacity:.3;}50%{opacity:1;}}
+  .p-shoot{stroke:#FFF6C8;stroke-width:1.7;stroke-linecap:round;animation:pShoot 1.1s ease-out forwards;opacity:0;}
+  @keyframes pShoot{0%{transform:translate(0,0);opacity:0;}15%{opacity:1;}100%{transform:translate(-95px,42px);opacity:0;}}
+</style>
+</head>
+<body>
+<div id="app">
+  <button id="lang-btn" data-notr="1" aria-label="language"></button>
+  <div id="intro">
+    <div class="intro-inner">
+      <div style="font-size:60px;" data-ic="c_tree"></div>
+      <h2>به دوشون و راحاتلا خوش آمدی.</h2>
+      <p>اینجا عجله‌ای نیست.</p>
+      <button class="primary" id="intro-btn">ورود به باغ</button>
+    </div>
+  </div>
+  <div class="tile-border top"></div>
+  <div class="tile-border bottom"></div>
+
+  <!-- HUB -->
+  <div id="hub">
+    <div id="garden-scene">
+      <div class="cloud c1" data-ic="c_cloud"></div>
+      <div class="cloud c2" data-ic="c_cloud"></div>
+      <div id="sun-moon" data-ic="c_sun"></div>
+      <div class="star s1"></div><div class="star s2"></div><div class="star s3"></div>
+      <div class="star s4"></div><div class="star s5"></div>
+      <div class="firefly f1"></div><div class="firefly f2"></div><div class="firefly f3"></div>
+      <div id="tree" data-ic="c_tree"></div>
+      <div id="bench" data-ic="c_bench"></div>
+      <div id="lantern" data-ic="c_lantern"></div>
+      <div class="butterfly" data-ic="c_butterfly"></div>
+      <div id="pond"><div id="pond-ripple"></div></div>
+    </div>
+
+    <div id="hub-top-row">
+      <button id="daynight-btn" title="زمان باغ" data-ic="daynight_auto"></button>
+      <div id="hub-title-wrap">
+        <h1>دوشون و راحاتلا</h1>
+        <p id="hub-tagline">چند دقیقه آرامش، چند لحظه تمرکز</p>
+      </div>
+      <button id="calm-toggle-btn" title="حالت آرام" data-ic="leaf"></button>
+    </div>
+
+    <div id="hub-body">
+      <div id="today-card">
+        <div class="today-title">امروز</div>
+        <div class="today-row">
+          <span id="today-focus" class="today-item"><i data-ic="target" class="m"></i>یک بازی تمرکز</span>
+          <span id="today-memory" class="today-item"><i data-ic="brain" class="m"></i>یک بازی حافظه</span>
+          <span id="today-calm" class="today-item"><i data-ic="drop" class="m"></i>یک دقیقه آرامش</span>
+        </div>
+      </div>
+
+      <div id="pond-card">
+        <div class="pond-head"><div class="today-title">دوستان باغ</div>
+          <button id="pond-snd" class="pond-snd" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/><path class="x" d="M4 4l16 16"/></svg></button></div>
+        <svg id="pond-svg" viewBox="0 0 320 150" role="img" aria-labelledby="pond-caption">
+          <defs>
+            <linearGradient id="pwG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DC0CF" stop-opacity=".6"/><stop offset="1" stop-color="#2C6577" stop-opacity=".8"/></linearGradient>
+            <linearGradient id="psG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFDCE6" stop-opacity=".3"/><stop offset="1" stop-color="#BFDCE6" stop-opacity="0"/></linearGradient>
+            <path id="p-heart" d="M0 4C-9-3-6-11 0-6 6-11 9-3 0 4Z"/>
+            <path id="p-star" d="M0-6L1.8-1.9L6.2-1.7L2.7 1.1L3.8 5.3L0 3L-3.8 5.3L-2.7 1.1L-6.2-1.7L-1.8-1.9Z"/>
+            <g id="p-flw"><path d="M0 0L0 9" stroke="#4F8A45" stroke-width="1.6" stroke-linecap="round"/><circle cx="0" cy="-6.2" r="2.5" fill="#F5A3C2"/><circle cx="3.04" cy="-4" r="2.5" fill="#F5A3C2"/><circle cx="1.88" cy="-.41" r="2.5" fill="#F5A3C2"/><circle cx="-1.88" cy="-.41" r="2.5" fill="#F5A3C2"/><circle cx="-3.04" cy="-4" r="2.5" fill="#F5A3C2"/><circle cx="0" cy="-3" r="1.9" fill="#F6D860"/></g>
+          </defs>
+          <rect width="320" height="86" fill="url(#psG)"/>
+          <g id="p-rainbow"><path d="M60 86A100 100 0 0 1 260 86" stroke="#E86B6B" stroke-width="4.2" fill="none"/><path d="M64 86A96 96 0 0 1 256 86" stroke="#F2A65A" stroke-width="4.2" fill="none"/><path d="M68 86A92 92 0 0 1 252 86" stroke="#F2D85A" stroke-width="4.2" fill="none"/><path d="M72 86A88 88 0 0 1 248 86" stroke="#7BC47F" stroke-width="4.2" fill="none"/><path d="M76 86A84 84 0 0 1 244 86" stroke="#6FA8DC" stroke-width="4.2" fill="none"/><path d="M80 86A80 80 0 0 1 240 86" stroke="#9A86C9" stroke-width="4.2" fill="none"/></g>
+          <g stroke="#4F7A4A" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 86Q10 60 16 46"/><path d="M21 86Q23 64 19 52"/><path d="M304 86Q308 62 300 44"/><path d="M295 86Q293 66 297 54"/></g>
+          <ellipse cx="16" cy="44" rx="2.6" ry="6" fill="#8B6B4A"/><ellipse cx="300" cy="42" rx="2.6" ry="6" fill="#8B6B4A"/>
+          <g id="p-fish-layer">
+            <g id="p-fish" class="p-actor" data-mood="happy"><g class="p-pos"><g class="p-hop"><g class="p-face"><g class="p-tilt"><g class="p-tap"><g class="p-art">
+              <g class="p-tail"><path d="M17 0L34-11Q29.5 0 34 11Z" fill="#E4702E"/></g>
+              <path d="M-6-10Q2-21 12-9Z" fill="#E4702E"/>
+              <ellipse cx="0" cy="0" rx="21" ry="12.5" fill="#F28C45"/>
+              <ellipse cx="-1" cy="5" rx="15" ry="5.5" fill="#F8C28C"/>
+              <path d="M6-9Q10 0 6 9" stroke="#E4702E" stroke-width="1.4" fill="none" opacity=".6"/>
+              <g transform="translate(-2,4)"><g class="p-pfin"><ellipse cx="3" cy="1" rx="6" ry="3" fill="#E4702E"/></g></g>
+              <g class="f-eye"><circle cx="-12" cy="-3" r="4" fill="#fff"/><circle cx="-12.8" cy="-3" r="2" fill="#26323A"/><circle cx="-12" cy="-4" r=".7" fill="#fff"/><path d="M-15.4-5.6L-17-7.4M-13.4-6.8L-14.2-9M-11.2-7L-11.4-9.4" stroke="#3a2418" stroke-width="1.1" stroke-linecap="round" fill="none"/></g>
+              <path class="f-eye-love" d="M-15.5-3Q-12-7.5-8.5-3"/>
+              <circle class="p-fcheek" cx="-9" cy="4.5" r="2.8" fill="#F27F7F"/>
+              <path class="f-m-happy" d="M-21 3Q-18 6-15 4"/><path class="f-m-angry" d="M-21 5Q-18 2-15 4"/>
+              <path class="p-brow" d="M-17-9L-8-6"/>
+              <ellipse class="f-m-open" cx="-18" cy="3.6" rx="2.6" ry="2.2" fill="#7A2E2E"/>
+              <path class="f-tear" d="M-11 0q-2.2 3.6 0 4.8q2.2-1.2 0-4.8z" fill="#8FC9EE"/>
+              <g class="p-pearl p-fpearl" transform="translate(-24,3)"><circle r="3.4" fill="#F8F5EC" stroke="#D3CAB4" stroke-width=".8"/><circle cx="-1" cy="-1" r="1" fill="#fff"/></g>
+              <g class="p-anger" transform="translate(5,-17)"><g><path d="M-4-2Q-1-1-1-4M4-2Q1-1 1-4M-4 2Q-1 1-1 4M4 2Q1 1 1 4" stroke="#D9473F" stroke-width="1.7" fill="none" stroke-linecap="round"/></g></g>
+              <g transform="translate(-6,-12.5) rotate(-18)"><ellipse cx="-4.2" cy="0" rx="4.2" ry="2.7" fill="#F26B9A"/><ellipse cx="4.2" cy="0" rx="4.2" ry="2.7" fill="#F26B9A"/><circle r="1.9" fill="#D93E78"/></g>
+              <g class="p-foam" transform="translate(-4,-12)"><g fill="#fff" stroke="#DDEBF2" stroke-width=".6"><circle r="5"/><circle cx="-5.5" cy="2" r="4"/><circle cx="5.5" cy="2" r="4.2"/><circle cx="0" cy="-4.5" r="3.6"/><circle cx="12" cy="3" r="3.2"/><circle cx="16" cy="9" r="3"/><circle cx="3" cy="11" r="3.4"/></g></g>
+              <g class="p-fflower" transform="translate(-1,-12) scale(.9)"><use href="#p-flw"/></g>
+            </g></g></g></g></g></g></g>
+          </g>
+          <path d="M-40 86 Q-20 83 0 86 T40 86 T80 86 T120 86 T160 86 T200 86 T240 86 T280 86 T320 86 T360 86 V150 H-40Z" fill="url(#pwG)"/>
+          <path class="p-wave" d="M-40 86 Q-20 83 0 86 T40 86 T80 86 T120 86 T160 86 T200 86 T240 86 T280 86 T320 86 T360 86" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.3"/>
+          <g id="p-cloud" transform="translate(48,58)"><g fill="#9DB0B8"><circle cx="-9" cy="0" r="7"/><circle cx="0" cy="-4" r="8.5"/><circle cx="10" cy="0" r="7"/><rect x="-14" y="0" width="30" height="6" rx="3"/></g><line class="p-rain" x1="-8" y1="9" x2="-9" y2="13"/><line class="p-rain r2" x1="1" y1="9" x2="0" y2="13"/><line class="p-rain r3" x1="9" y1="9" x2="8" y2="13"/></g>
+          <g fill="#5C9A57"><ellipse class="p-pad" cx="78" cy="87" rx="25" ry="6"/><ellipse class="p-pad d2" cx="170" cy="87" rx="25" ry="6"/><ellipse class="p-pad d3" cx="262" cy="87" rx="25" ry="6"/></g>
+          <g fill="none" stroke="#7DBB6F" stroke-width="1"><ellipse cx="78" cy="86.4" rx="21" ry="4.4"/><ellipse cx="170" cy="86.4" rx="21" ry="4.4"/><ellipse cx="262" cy="86.4" rx="21" ry="4.4"/></g>
+          <g transform="translate(262,84)"><ellipse cx="-4" cy="-3" rx="3" ry="5" fill="#F5A3C2" transform="rotate(-25 -4 -3)"/><ellipse cx="4" cy="-3" rx="3" ry="5" fill="#F5A3C2" transform="rotate(25 4 -3)"/><ellipse cx="0" cy="-4" rx="3" ry="6" fill="#F7B9D0"/></g>
+          <g id="p-duck" transform="translate(112,83)"><ellipse cx="0" cy="0" rx="7" ry="5" fill="#F6D44F"/><circle cx="5" cy="-5" r="3.6" fill="#F6D44F"/><path d="M8.2-5.4L11.6-4.6L8.2-3.6Z" fill="#F08A2E"/><circle cx="5.6" cy="-5.8" r=".7" fill="#2a2018"/><path d="M-5 -1Q-1 -5 2 0" stroke="#E4B93A" stroke-width="1" fill="none"/></g>
+          <g id="p-frog-layer">
+            <g id="p-frog" class="p-actor" data-mood="happy"><g class="p-pos"><g class="p-hop"><g class="p-lean"><g class="p-tap"><g class="p-art">
+              <ellipse cx="-17" cy="-5" rx="12" ry="6.5" fill="#68A653"/><ellipse cx="17" cy="-5" rx="12" ry="6.5" fill="#68A653"/>
+              <ellipse cx="-25" cy="-1.2" rx="8" ry="3.2" fill="#5B9648"/><ellipse cx="25" cy="-1.2" rx="8" ry="3.2" fill="#5B9648"/>
+              <ellipse cx="0" cy="-17" rx="22" ry="16" fill="#74B35E"/><ellipse cx="0" cy="-13" rx="14" ry="10" fill="#D5EBAE"/>
+              <circle cx="-11" cy="-31" r="7.2" fill="#74B35E"/><circle cx="11" cy="-31" r="7.2" fill="#74B35E"/>
+              <g class="p-blink"><circle cx="-11" cy="-32" r="5.2" fill="#fff"/><circle cx="11" cy="-32" r="5.2" fill="#fff"/>
+                <g class="p-pupils"><circle cx="-11" cy="-32" r="2.5" fill="#26372A"/><circle cx="11" cy="-32" r="2.5" fill="#26372A"/><circle cx="-10.2" cy="-33" r=".8" fill="#fff"/><circle cx="11.8" cy="-33" r=".8" fill="#fff"/></g></g>
+              <g fill="none" stroke="#3A2E26" stroke-width="1.3"><circle cx="-11" cy="-32" r="6.4" fill="rgba(255,255,255,.1)"/><circle cx="11" cy="-32" r="6.4" fill="rgba(255,255,255,.1)"/><path d="M-4.6-32L4.6-32M-17.4-32L-20-33.4M17.4-32L20-33.4" stroke-linecap="round"/></g>
+              <circle class="p-cheek" cx="-15" cy="-21" r="3.4" fill="#F29C93"/><circle class="p-cheek" cx="15" cy="-21" r="3.4" fill="#F29C93"/>
+              <path class="m-happy" d="M-8-19Q0-12.5 8-19"/><path class="m-sad" d="M-6-15Q0-20.5 6-15"/><ellipse class="m-open" cx="0" cy="-16" rx="5" ry="3.6" fill="#7A2E2E"/>
+              <path class="p-tear" d="M-14-25q-2.6 4.2 0 5.6q2.6-1.4 0-5.6z" fill="#8FC9EE"/>
+              <g class="p-armL" style="transform:translate(-19px,-18px) rotate(8deg);transition:transform .5s ease"><ellipse cx="0" cy="7" rx="3.8" ry="8" fill="#68A653"/><circle cx="0" cy="14.5" r="3.2" fill="#74B35E"/><g class="p-sponge"><rect x="-3.6" y="15" width="7.2" height="5.6" rx="2" fill="#F2D45C"/><circle cx="-1" cy="17.5" r=".7" fill="#D9B53A"/><circle cx="1.5" cy="18.8" r=".7" fill="#D9B53A"/></g></g>
+              <g class="p-armR" style="transform:translate(19px,-18px) rotate(-8deg);transition:transform .5s ease"><ellipse cx="0" cy="7" rx="3.8" ry="8" fill="#68A653"/><circle cx="0" cy="14.5" r="3.2" fill="#74B35E"/></g>
+              <g class="p-flower" transform="translate(0,-8) scale(1.1)"><use href="#p-flw"/></g>
+              <g class="p-pearl p-gpearl" transform="translate(0,-9)"><circle r="4.4" fill="#F8F5EC" stroke="#D3CAB4" stroke-width=".8"/><circle cx="-1.4" cy="-1.4" r="1.3" fill="#fff"/></g>
+              <g class="p-book" transform="translate(0,-7)"><path d="M0 0L-14-2L-14-13L0-11Z" fill="#FFF8E7" stroke="#C9B78C" stroke-width=".8"/><path d="M0 0L14-2L14-13L0-11Z" fill="#FFF8E7" stroke="#C9B78C" stroke-width=".8"/><path d="M-14-1L0 1L14-1L14 1.6L0 3.6L-14 1.6Z" fill="#8B5E3C"/><path d="M-11-9L-3-8M-11-6L-3-5M3-8L11-9M3-5L11-6" stroke="#B9A57A" stroke-width=".7"/><g class="p-page"><path d="M0 0L14-2L14-13L0-11Z" fill="#FFFDF4" stroke="#C9B78C" stroke-width=".8"/></g></g>
+              <g class="p-leaf"><path d="M0-36L0-50" stroke="#3F8444" stroke-width="1.8" stroke-linecap="round"/><path d="M-30-50Q0-70 30-50Q0-45-30-50Z" fill="#4E9A52"/><path d="M-26-51Q0-58 26-51" stroke="#3F8444" stroke-width="1" fill="none"/></g>
+            </g></g></g></g></g></g>
+          </g>
+          <g id="p-bigcloud" transform="translate(160,14)"><g fill="#8EA3AD"><circle cx="-70" cy="3" r="12"/><circle cx="-48" cy="-3" r="15"/><circle cx="-24" cy="-6" r="17"/><circle cx="2" cy="-7" r="17"/><circle cx="28" cy="-4" r="16"/><circle cx="52" cy="0" r="13"/><circle cx="72" cy="4" r="10"/><rect x="-82" y="3" width="164" height="14" rx="7"/></g></g>
+          <g id="p-rainfall"><line class="p-fall" style="animation-delay:-0.26s;animation-duration:0.68s" x1="18" y1="0" x2="17" y2="7"/><line class="p-fall" style="animation-delay:-0.52s;animation-duration:0.66s" x1="34" y1="0" x2="33" y2="7"/><line class="p-fall" style="animation-delay:-0.43s;animation-duration:0.72s" x1="50" y1="0" x2="49" y2="7"/><line class="p-fall" style="animation-delay:-0.05s;animation-duration:0.75s" x1="66" y1="0" x2="65" y2="7"/><line class="p-fall" style="animation-delay:-0.03s;animation-duration:0.74s" x1="82" y1="0" x2="81" y2="7"/><line class="p-fall" style="animation-delay:-0.06s;animation-duration:0.67s" x1="98" y1="0" x2="97" y2="7"/><line class="p-fall" style="animation-delay:-0.34s;animation-duration:0.82s" x1="114" y1="0" x2="113" y2="7"/><line class="p-fall" style="animation-delay:-0.10s;animation-duration:0.69s" x1="130" y1="0" x2="129" y2="7"/><line class="p-fall" style="animation-delay:-0.50s;animation-duration:0.84s" x1="146" y1="0" x2="145" y2="7"/><line class="p-fall" style="animation-delay:-0.46s;animation-duration:0.73s" x1="162" y1="0" x2="161" y2="7"/><line class="p-fall" style="animation-delay:-0.78s;animation-duration:0.66s" x1="178" y1="0" x2="177" y2="7"/><line class="p-fall" style="animation-delay:-0.69s;animation-duration:0.71s" x1="194" y1="0" x2="193" y2="7"/><line class="p-fall" style="animation-delay:-0.12s;animation-duration:0.67s" x1="210" y1="0" x2="209" y2="7"/><line class="p-fall" style="animation-delay:-0.25s;animation-duration:0.81s" x1="226" y1="0" x2="225" y2="7"/><line class="p-fall" style="animation-delay:-0.14s;animation-duration:0.77s" x1="242" y1="0" x2="241" y2="7"/><line class="p-fall" style="animation-delay:-0.51s;animation-duration:0.72s" x1="258" y1="0" x2="257" y2="7"/><line class="p-fall" style="animation-delay:-0.44s;animation-duration:0.66s" x1="274" y1="0" x2="273" y2="7"/><line class="p-fall" style="animation-delay:-0.05s;animation-duration:0.69s" x1="290" y1="0" x2="289" y2="7"/><line class="p-fall" style="animation-delay:-0.54s;animation-duration:0.74s" x1="306" y1="0" x2="305" y2="7"/></g>
+          <g id="p-bfly" style="opacity:0;pointer-events:none"><g class="p-bwing"><ellipse cx="-5" cy="-2" rx="5" ry="3.6" fill="#F3A6C0" transform="rotate(-20 -5 -2)"/><ellipse cx="5" cy="-2" rx="5" ry="3.6" fill="#F3A6C0" transform="rotate(20 5 -2)"/><ellipse cx="-4" cy="2.5" rx="3.4" ry="2.4" fill="#F7C6D6"/><ellipse cx="4" cy="2.5" rx="3.4" ry="2.4" fill="#F7C6D6"/></g><rect x="-.7" y="-4" width="1.4" height="9" rx=".7" fill="#4a3a3a"/></g>
+          <g id="p-fx" style="pointer-events:none"></g>
+          <rect class="p-dim" width="320" height="150" fill="#101c33"/>
+          <g id="p-stars"><circle class="p-tw" style="animation-delay:-1.0s" cx="294" cy="60" r="1.6" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-1.0s" cx="268" cy="60" r="1.3" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-0.4s" cx="270" cy="36" r="1.4" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-1.7s" cx="56" cy="34" r="1.1" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-0.2s" cx="29" cy="44" r="1.7" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-2.1s" cx="88" cy="45" r="0.8" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-1.2s" cx="38" cy="8" r="1.0" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-0.5s" cx="23" cy="55" r="1.2" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-1.0s" cx="108" cy="39" r="1.0" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-0.6s" cx="10" cy="48" r="0.9" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-1.4s" cx="216" cy="41" r="1.7" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-1.8s" cx="138" cy="26" r="1.5" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-1.1s" cx="23" cy="10" r="1.3" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-0.2s" cx="63" cy="60" r="1.1" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-0.1s" cx="16" cy="60" r="1.4" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-0.5s" cx="34" cy="36" r="1.1" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-1.6s" cx="222" cy="10" r="1.3" fill="#FFF6C8"/><circle class="p-tw" style="animation-delay:-0.4s" cx="146" cy="27" r="0.9" fill="#FFF6C8"/></g>
+          <rect class="p-night" width="320" height="150" fill="#0A1A2A"/>
+        </svg>
+        <div id="pond-caption">قورباغه و ماهی</div>
+      </div>
+
+      <div id="suggest-card">
+        <div class="suggest-title">امروز چی لازم داری؟</div>
+        <div id="suggest-row">
+          <button class="suggest-btn" data-cat="calm">آرامش</button>
+          <button class="suggest-btn" data-cat="focus">تمرکز</button>
+          <button class="suggest-btn" data-cat="reaction">کمی سرگرمی</button>
+        </div>
+      </div>
+
+      <div id="progress-card">
+        <div id="streak-msg"></div>
+        <div id="week-chart-row">تمرکز این هفته: <span id="week-chart"></span></div>
+      </div>
+
+      <div id="session-card">
+        <div class="today-title">جلسه آرامش</div>
+        <div id="session-row">
+          <button class="suggest-btn session-btn" data-min="2">۲ دقیقه</button>
+          <button class="suggest-btn session-btn" data-min="5">۵ دقیقه</button>
+          <button class="suggest-btn session-btn" data-min="10">۱۰ دقیقه</button>
+        </div>
+      </div>
+
+      <div id="library-card" style="display:flex;align-items:center;justify-content:space-between;">
+        <div class="today-title" style="margin-bottom:0;"><i data-ic="book" class="m"></i>کتابخانه آرامش</div>
+        <button class="secondary" id="library-open-btn" style="padding:8px 16px;font-size:12px;">ورود</button>
+      </div>
+
+      <div id="sound-card">
+        <div class="today-title">صدای باغ</div>
+        <div id="sound-row">
+          <button class="sound-btn" data-sound="off">خاموش</button>
+          <button class="sound-btn" data-sound="rain">باران</button>
+          <button class="sound-btn" data-sound="wind">باد</button>
+          <button class="sound-btn" data-sound="water">آب</button>
+          <button class="sound-btn" data-sound="birds">پرنده‌ها</button>
+          <button class="sound-btn" data-sound="crickets">جیرجیرک</button>
+        </div>
+        <div id="sound-volume-row">
+          <i data-ic="vol_low" style="font-size:15px"></i>
+          <input type="range" id="sound-volume" min="0" max="1" step="0.05">
+          <i data-ic="vol_high" style="font-size:15px"></i>
+          <button id="mute-all-btn" title="بی‌صدا" data-ic="vol_mute"></button>
+        </div>
+      </div>
+
+      <div id="fav-filter-row">
+        <button class="chip active" data-fav="all">همه</button>
+        <button class="chip" data-fav="favs"><i data-ic="leaf" class="m"></i>مورد علاقه‌های من</button>
+      </div>
+
+      <div id="hub-grid"></div>
+    </div>
+  </div>
+
+  <!-- GAME SHELL -->
+  <div id="game-screen">
+    <div id="game-header">
+      <button id="back-btn">بازگشت</button>
+      <div id="game-title"></div>
+      <div id="game-stat"></div>
+    </div>
+    <div id="game-body"></div>
+    <div id="end-overlay">
+      <div id="confetti-layer"></div>
+      <h2>آفرین<i data-ic="leaf" class="ms"></i></h2>
+      <div id="end-stars"></div>
+      <div id="end-stats"></div>
+      <div id="end-xp"></div>
+      <div class="btn-row">
+        <button class="primary" id="retry-btn">دوباره</button>
+        <button class="secondary" id="another-btn">بازی دیگر</button>
+        <button class="secondary" id="hub-btn">بازگشت به باغ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const app = document.getElementById('app');
+  const hub = document.getElementById('hub');
+  const hubGrid = document.getElementById('hub-grid');
+  const gameScreen = document.getElementById('game-screen');
+  const gameBody = document.getElementById('game-body');
+  const gameTitle = document.getElementById('game-title');
+  const gameStat = document.getElementById('game-stat');
+  const endOverlay = document.getElementById('end-overlay');
+  const endStars = document.getElementById('end-stars');
+  const endStats = document.getElementById('end-stats');
+  const endXp = document.getElementById('end-xp');
+  const confettiLayer = document.getElementById('confetti-layer');
+  const backBtn = document.getElementById('back-btn');
+  const retryBtn = document.getElementById('retry-btn');
+  const hubBtn = document.getElementById('hub-btn');
+
+
+  const faDigits = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+  function fa(n){ return String(n).split('').map(d => /[0-9]/.test(d) ? faDigits[d] : d).join(''); }
+
+  /* ================= SVG ICONS (no emoji) ================= */
+  const SV = {
+    /* line icons — drawn with currentColor */
+    leaf:'<path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14z"/><path d="M5 19l8-8"/>',
+    leaf_fill:'<path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14z" fill="currentColor"/><path d="M5 19l8-8" stroke-width="1.4"/>',
+    sprout:'<path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4 3 6.5 7.5 6.5z"/><path d="M12 15c0-3.2 2.2-5.2 6.5-5.2 0 3.2-2.2 5.2-6.5 5.2z"/>',
+    sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+    brain:'<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 3 3 3 0 0 0 1.5 2.6A3 3 0 0 0 7 17a3 3 0 0 0 5 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 3 3 3 0 0 1-1.5 2.6A3 3 0 0 1 17 17a3 3 0 0 1-5 1V5a2 2 0 0 1 3-1z"/>',
+    drop:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
+    book:'<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>',
+    eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    bolt:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    palette:'<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.2-.8-1.6-.8-2.6 0-1 .8-1.6 2-1.6H17a4 4 0 0 0 4-4c0-4-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7.5" r="1" fill="currentColor"/><circle cx="14.5" cy="7.5" r="1" fill="currentColor"/>',
+    seq:'<path d="M6 17l6-5 6-5"/><circle cx="6" cy="17" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="7" r="2"/>',
+    grid:'<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
+    pom:'<circle cx="12" cy="13.5" r="7"/><path d="M9 6.5l1.5 2L12 5.5l1.5 3 1.5-2"/>',
+    search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>',
+    cup:'<path d="M6 4h12l-1.5 15a2 2 0 0 1-2 1.8h-5a2 2 0 0 1-2-1.8z"/>',
+    keypad:'<g fill="currentColor" stroke="none"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="18" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></g>',
+    cluster:'<circle cx="8" cy="9" r="3.2"/><circle cx="16" cy="9" r="3.2"/><circle cx="12" cy="16" r="3.2"/>',
+    letterA:'<path d="M5 19L12 5l7 14"/><path d="M8.5 14h7"/>',
+    light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    wave:'<path d="M3 9c3-4 6-4 9 0s6 4 9 0"/><path d="M3 15c3-4 6-4 9 0s6 4 9 0"/>',
+    wind:'<path d="M3 9h10a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 14h14a2.5 2.5 0 1 1-2.5 2.5"/>',
+    vol_low:'<path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+    vol_high:'<path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/>',
+    vol_mute:'<path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+    daynight_auto:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
+    sunrise:'<path d="M3 18h18"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M12 7v3M5 11l2 2M19 11l-2 2"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.2 5.2L7 7M17 17l1.8 1.8M18.8 5.2L17 7M7 17l-1.8 1.8"/>',
+    sunset:'<path d="M3 19h18"/><path d="M7 19a5 5 0 0 1 10 0"/><path d="M12 6v4M10 8.5l2 2 2-2"/>',
+    moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+    /* coloured illustrations */
+    c_tree:'<rect x="10.8" y="14" width="2.6" height="8" rx="1" fill="#8B7355"/><circle cx="12" cy="9" r="6.5" fill="#6E8F5C"/><circle cx="7.5" cy="12.5" r="4.5" fill="#7C9473"/><circle cx="16.5" cy="12.5" r="4.5" fill="#7C9473"/><circle cx="12" cy="7" r="3.5" fill="#9DBA8B" opacity=".7"/>',
+    c_bench:'<rect x="4" y="5" width="2" height="6" rx=".6" fill="#8B7355"/><rect x="18" y="5" width="2" height="6" rx=".6" fill="#8B7355"/><rect x="3" y="8" width="18" height="2.2" rx="1" fill="#A78A6D"/><rect x="3" y="12.5" width="18" height="2.6" rx="1" fill="#8B7355"/><rect x="5" y="15" width="2" height="6" fill="#6f5a43"/><rect x="17" y="15" width="2" height="6" fill="#6f5a43"/>',
+    c_lantern:'<path d="M12 2v3" stroke="#8B7355" stroke-width="1.4" stroke-linecap="round"/><rect x="8" y="5" width="8" height="2" rx=".8" fill="#8B7355"/><rect x="7" y="7" width="10" height="11" rx="3" fill="#D9C08F"/><rect x="9" y="9" width="6" height="7" rx="2" fill="#F6E6B8" opacity=".9"/><rect x="8" y="18" width="8" height="2" rx=".8" fill="#8B7355"/>',
+    c_butterfly:'<ellipse cx="7.5" cy="9" rx="5" ry="4.5" fill="#E8B4A0" transform="rotate(-20 7.5 9)"/><ellipse cx="16.5" cy="9" rx="5" ry="4.5" fill="#E8B4A0" transform="rotate(20 16.5 9)"/><ellipse cx="8" cy="15.5" rx="3.4" ry="3" fill="#D9C08F"/><ellipse cx="16" cy="15.5" rx="3.4" ry="3" fill="#D9C08F"/><rect x="11.3" y="6" width="1.4" height="12" rx=".7" fill="#5b4a3a"/>',
+    c_cloud:'<path d="M7 18a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 17 9a4.5 4.5 0 0 1 .5 9z" fill="#F6F1E4"/>',
+    c_sun:'<circle cx="12" cy="12" r="5" fill="#E3C77A"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.2 5.2L7 7M17 17l1.8 1.8M18.8 5.2L17 7M7 17l-1.8 1.8" stroke="#E3C77A" stroke-width="1.6" stroke-linecap="round"/>',
+    c_sunset:'<path d="M5 17a7 7 0 0 1 14 0z" fill="#E0A66A"/><path d="M2.5 17h19M12 5.5v2.5M4.5 9.5l1.8 1.8M19.5 9.5l-1.8 1.8" stroke="#E0A66A" stroke-width="1.6" stroke-linecap="round"/>',
+    c_moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="#F6F1E4"/>',
+    c_pom:'<path d="M12 5.5c4.6 0 7.5 3.2 7.5 7.2 0 4.2-3.3 7.3-7.5 7.3s-7.5-3.1-7.5-7.3c0-4 2.9-7.2 7.5-7.2z" fill="#C0504A"/><path d="M9 6.4l1.4 2.2L12 5.4l1.6 3L15 6.4l-.2 3H9.2z" fill="#9E3B38"/><circle cx="9.5" cy="12" r="1.2" fill="#E8918A" opacity=".7"/>',
+    c_seed:'<ellipse cx="9" cy="11.5" rx="3.2" ry="4.2" fill="#C85A4F" transform="rotate(-20 9 11.5)"/><ellipse cx="15" cy="11.5" rx="3.2" ry="4.2" fill="#B84A44" transform="rotate(20 15 11.5)"/><ellipse cx="12" cy="15.5" rx="3" ry="3.8" fill="#D36A5E"/>',
+    c_thorn:'<path d="M3 20C9 15 14 10 21 4" stroke="#7a6a4f" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M8 16.5l-1-4 3.5 2zM12 12.5l-.5-4 3.3 2zM16 8.5l.3-3.6 2.8 1.8z" fill="#6b5a40"/>',
+    c_dryleaf:'<path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14z" fill="#B98A6A"/><path d="M5 19l9-9" stroke="#8a6648" stroke-width="1.2" fill="none"/>',
+    c_grape:'<circle cx="8" cy="10" r="2.8" fill="#7C5C8F"/><circle cx="14" cy="10" r="2.8" fill="#8A6AA0"/><circle cx="11" cy="14" r="2.8" fill="#7C5C8F"/><circle cx="17" cy="14" r="2.8" fill="#8A6AA0"/><circle cx="14" cy="18" r="2.8" fill="#7C5C8F"/><path d="M13 7c0-2 1-3 3-3" stroke="#6E8F5C" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+    c_melon:'<path d="M3 9a9 9 0 0 0 18 0z" fill="#6E8F5C"/><path d="M4.8 9a7.2 7.2 0 0 0 14.4 0z" fill="#D86A62"/><circle cx="9" cy="11.8" r=".7" fill="#4a3a2a"/><circle cx="12" cy="13.6" r=".7" fill="#4a3a2a"/><circle cx="15" cy="11.8" r=".7" fill="#4a3a2a"/>',
+    c_lemon:'<path d="M3.5 12C5 7 9 6 12 6s7 1 8.5 6c-1.5 5-5.5 6-8.5 6s-7-1-8.5-6z" fill="#E6CF6A"/><path d="M3 12l-1.5-.5M21 12l1.5-.5" stroke="#E6CF6A" stroke-width="1.5" stroke-linecap="round"/>',
+    c_strawberry:'<path d="M12 21c-5-3-7-7-6.5-10.5C6 8 8.5 7 12 7s6 1 6.5 3.5C19 14 17 18 12 21z" fill="#D2605A"/><path d="M8 6.5L12 9l4-2.5L14 4l-2 1.5L10 4z" fill="#6E8F5C"/><circle cx="9.5" cy="12" r=".6" fill="#F3C9A8"/><circle cx="14.5" cy="12" r=".6" fill="#F3C9A8"/><circle cx="12" cy="15" r=".6" fill="#F3C9A8"/>',
+    c_cherry:'<path d="M8 15C9 9 12 6 15 4M16.5 16C15.5 10 15 7 15 4" stroke="#6E8F5C" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="8" cy="17" r="4" fill="#B8423F"/><circle cx="16.5" cy="17.5" r="3.8" fill="#C4504B"/>',
+    c_kiwi:'<circle cx="12" cy="12" r="8.5" fill="#7A5C3E"/><circle cx="12" cy="12" r="7.4" fill="#9DBE6E"/><circle cx="12" cy="12" r="2.4" fill="#E9F0CC"/><g fill="#2f3a22"><circle cx="12" cy="7.6" r=".6"/><circle cx="16" cy="9.5" r=".6"/><circle cx="16" cy="14.5" r=".6"/><circle cx="12" cy="16.4" r=".6"/><circle cx="8" cy="14.5" r=".6"/><circle cx="8" cy="9.5" r=".6"/></g>',
+    c_flower:'<circle cx="12" cy="6.5" r="3.4" fill="#E8B4A0"/><circle cx="17.5" cy="10.5" r="3.4" fill="#E8B4A0"/><circle cx="15.5" cy="17" r="3.4" fill="#E8B4A0"/><circle cx="8.5" cy="17" r="3.4" fill="#E8B4A0"/><circle cx="6.5" cy="10.5" r="3.4" fill="#E8B4A0"/><circle cx="12" cy="12" r="2.8" fill="#E6CF6A"/>',
+    c_star:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="#E6CF6A"/>',
+    c_blue:'<circle cx="12" cy="12" r="8" fill="#6F9BBF"/><circle cx="9.5" cy="9.5" r="2.2" fill="#fff" opacity=".35"/>',
+    c_clover:'<circle cx="9" cy="9" r="3.6" fill="#7FA56E"/><circle cx="15" cy="9" r="3.6" fill="#6E8F5C"/><circle cx="9" cy="14.5" r="3.6" fill="#6E8F5C"/><circle cx="15" cy="14.5" r="3.6" fill="#7FA56E"/><path d="M12 14l1.5 7" stroke="#5a7a4a" stroke-width="1.4" stroke-linecap="round"/>',
+    c_ball:'<circle cx="12" cy="12" r="8" fill="#C0504A"/><circle cx="9" cy="9" r="2.4" fill="#fff" opacity=".3"/>'
+  };
+  function ic(name, cls){
+    const col = name.indexOf('c_')===0;
+    return '<svg class="ic'+(col?' col':'')+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(SV[name]||'')+'</svg>';
+  }
+  const _imgCache = {};
+  function svgImage(name){
+    if(_imgCache[name]) return _imgCache[name];
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96">'+SV[name]+'</svg>');
+    _imgCache[name] = img;
+    return img;
+  }
+  function hydrateIcons(){
+    document.querySelectorAll('[data-ic]').forEach(el=>{ el.innerHTML = ic(el.dataset.ic); });
+  }
+
+  /* ================= SOUND ================= */
+  const Sound = (function(){
+    let ctx;
+    function ensureCtx(){
+      if(!ctx){ try{ ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
+      if(ctx && ctx.state === 'suspended'){ ctx.resume(); }
+      return ctx;
+    }
+    function tone(freq, dur, type, vol, delay){
+      const c = ensureCtx(); if(!c) return;
+      try{
+        const t0 = c.currentTime + (delay||0), v = (vol||0.2)*1.1;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(v, t0+0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0+dur+0.18);
+        g.connect(c.destination);
+        [[freq,1,'sine'],[freq*2,0.22,'sine'],[freq*3,0.06,'sine']].forEach(function(p){
+          const o = c.createOscillator(), og = c.createGain();
+          o.type = p[2]; o.frequency.value = p[0]; og.gain.value = p[1];
+          o.connect(og); og.connect(g); o.start(t0); o.stop(t0+dur+0.22);
+        });
+      }catch(e){}
+    }
+    return {
+      unlock(){ ensureCtx(); },
+      tap(){ tone(520,0.09,'sine',0.08); },
+      correct(){ tone(700,0.14,'sine',0.1); tone(940,0.16,'sine',0.08,0.08); },
+      wrong(){ tone(320,0.18,'sine',0.07); },
+      catchGood(){ tone(660,0.1,'sine',0.09); },
+      catchBad(){ tone(300,0.16,'sine',0.07); },
+      win(){ tone(560,0.16,'sine',0.12); tone(700,0.16,'sine',0.1,0.14); tone(880,0.22,'sine',0.1,0.28); },
+      note(f){ tone(f||600,0.3,'sine',0.05); },
+      ribbit(){ tone(150,0.1,'triangle',0.07); tone(215,0.13,'triangle',0.06,0.11); },
+      plop(){ tone(430,0.07,'sine',0.06); tone(290,0.1,'sine',0.045,0.05); },
+      hugChime(){ tone(660,0.25,'sine',0.05); tone(830,0.25,'sine',0.045,0.12); tone(990,0.35,'sine',0.045,0.24); },
+      levelup(){ tone(500,0.15,'sine',0.1); tone(660,0.15,'sine',0.1,0.14); tone(800,0.2,'sine',0.1,0.28); }
+    };
+  })();
+  window.addEventListener('pointerdown', function unlockOnce(){ Sound.unlock(); window.removeEventListener('pointerdown', unlockOnce); if(Ambient.getType()!=='off') Ambient.play(Ambient.getType()); }, {once:true});
+
+  /* ================= AMBIENT SOUND ================= */
+  const Ambient = (function(){
+    let ctx, masterGain, currentSource=null, lfo=null;
+    function ensureCtx(){
+      if(!ctx){
+        try{
+          ctx = new (window.AudioContext||window.webkitAudioContext)();
+          masterGain = ctx.createGain();
+          masterGain.gain.value = isMuted() ? 0 : getVolume();
+          masterGain.connect(ctx.destination);
+        }catch(e){ return null; }
+      }
+      if(ctx.state==='suspended') ctx.resume();
+      return ctx;
+    }
+    let stops=[], timers=[];
+    function noiseBuf(c, kind){
+      const n=4*c.sampleRate, buf=c.createBuffer(1,n,c.sampleRate), d=buf.getChannelData(0);
+      let l=0,b0=0,b1=0,b2=0;
+      for(let i=0;i<n;i++){
+        const w=Math.random()*2-1;
+        if(kind==='brown'){ l=(l+0.02*w)/1.02; d[i]=l*3.5; }
+        else { b0=0.99765*b0+w*0.099046; b1=0.963*b1+w*0.2965164; b2=0.57*b2+w*1.0526913; d[i]=(b0+b1+b2+w*0.1848)*0.2; }
+      }
+      return buf;
+    }
+    function bed(c, kind, ftype, freq, q, vol){
+      const s=c.createBufferSource(); s.buffer=noiseBuf(c,kind); s.loop=true;
+      const f=c.createBiquadFilter(); f.type=ftype; f.frequency.value=freq; f.Q.value=q||0.7;
+      const g=c.createGain(); g.gain.value=vol;
+      s.connect(f); f.connect(g); g.connect(masterGain); s.start();
+      stops.push(function(){ s.stop(); });
+      return {f:f,g:g};
+    }
+    function slow(c, hz, depth, param){
+      const o=c.createOscillator(), og=c.createGain(); o.frequency.value=hz; og.gain.value=depth;
+      o.connect(og); og.connect(param); o.start(); stops.push(function(){ o.stop(); });
+    }
+    function every(fn,min,max){ (function next(){ timers.push(setTimeout(function(){ fn(); next(); }, min+Math.random()*(max-min))); })(); }
+    function blip(c,f0,f1,dur,vol){
+      const t=c.currentTime, o=c.createOscillator(), g=c.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol,t+dur*0.2); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.connect(g); g.connect(masterGain); o.start(t); o.stop(t+dur+0.05);
+    }
+    function stop(){
+      stops.forEach(function(f){ try{ f(); }catch(e){} }); stops=[];
+      timers.forEach(clearTimeout); timers=[];
+    }
+    function play(type){
+      const c = ensureCtx(); if(!c) return;
+      stop();
+      try{ localStorage.setItem('baghhoosh_sound_type', type); }catch(e){}
+      if(type==='off') return;
+      if(type==='rain'){
+        bed(c,'pink','highpass',500,0.5,0.55); bed(c,'brown','lowpass',280,0.5,0.25);
+        every(function(){ blip(c,2400+Math.random()*2600,900,0.035,0.02+Math.random()*0.02); },35,130);
+      } else if(type==='wind'){
+        const w=bed(c,'brown','bandpass',420,0.8,0.9);
+        slow(c,0.07,260,w.f.frequency); slow(c,0.045,0.35,w.g.gain);
+      } else if(type==='water'){
+        const w=bed(c,'pink','bandpass',750,1.1,0.4);
+        slow(c,0.12,180,w.f.frequency);
+        every(function(){ const f=300+Math.random()*500; blip(c,f,f*(1.6+Math.random()),0.09,0.05); },110,480);
+      } else if(type==='birds'){
+        bed(c,'brown','lowpass',380,0.5,0.18);
+        every(function(){
+          const n=2+Math.floor(Math.random()*4), base=2200+Math.random()*1800;
+          for(let i=0;i<n;i++) setTimeout(function(){ blip(c,base,base*(1.2+Math.random()*0.5),0.09,0.05); }, i*(110+Math.random()*60));
+        },1100,3600);
+      } else if(type==='crickets'){
+        bed(c,'brown','lowpass',300,0.5,0.12);
+        [4300,4650].forEach(function(fr,i){
+          const o=c.createOscillator(), g=c.createGain(), lg=c.createGain(), l=c.createOscillator();
+          o.frequency.value=fr; g.gain.value=0.018; l.frequency.value=13+i*3; lg.gain.value=0.018;
+          l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(masterGain);
+          o.start(); l.start(); slow(c,0.45+i*0.2,0.018,g.gain);
+          stops.push(function(){ o.stop(); l.stop(); });
+        });
+      }
+    }
+    function getVolume(){ try{ return parseFloat(localStorage.getItem('baghhoosh_sound_vol')||'0.22'); }catch(e){ return 0.22; } }
+    function setVolume(v){ try{ localStorage.setItem('baghhoosh_sound_vol', String(v)); }catch(e){} ensureCtx(); if(masterGain && !isMuted()) masterGain.gain.value = v; }
+    function isMuted(){ try{ return localStorage.getItem('baghhoosh_sound_muted')==='1'; }catch(e){ return false; } }
+    function setMuted(m){
+      try{ localStorage.setItem('baghhoosh_sound_muted', m?'1':'0'); }catch(e){}
+      ensureCtx(); if(masterGain) masterGain.gain.value = m ? 0 : getVolume();
+    }
+    function getType(){ try{ return localStorage.getItem('baghhoosh_sound_type')||'off'; }catch(e){ return 'off'; } }
+    return { play, setVolume, getVolume, isMuted, setMuted, getType };
+  })();
+
+  /* ================= PROGRESS / XP / STREAK ================= */
+  const Progress = (function(){
+    const LOG_KEY='baghhoosh_daylog_v3', CATLOG_KEY='baghhoosh_catlog_v1';
+    function getLog(){ try{ return JSON.parse(localStorage.getItem(LOG_KEY)||'{}'); }catch(e){ return {}; } }
+    function logSession(category){
+      const log = getLog();
+      const today = new Date().toDateString();
+      log[today] = (log[today]||0)+1;
+      try{ localStorage.setItem(LOG_KEY, JSON.stringify(log)); }catch(e){}
+      if(category){
+        const catlog = getTodayCats();
+        catlog[category] = true;
+        try{ localStorage.setItem(CATLOG_KEY, JSON.stringify({date:today, cats:catlog})); }catch(e){}
+      }
+    }
+    function getTodayCats(){
+      try{
+        const raw = JSON.parse(localStorage.getItem(CATLOG_KEY)||'null');
+        if(raw && raw.date===new Date().toDateString()) return raw.cats||{};
+      }catch(e){}
+      return {};
+    }
+    function getStreak(){
+      const log = getLog();
+      let streak=0, d=new Date();
+      if(!log[d.toDateString()]) d.setDate(d.getDate()-1);
+      while(true){
+        const key = d.toDateString();
+        if(log[key]){ streak++; d.setDate(d.getDate()-1); } else break;
+      }
+      return streak;
+    }
+    function weekCounts(){
+      const log = getLog(); const days=[];
+      for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push(log[d.toDateString()]||0); }
+      return days;
+    }
+    return { logSession, getStreak, weekCounts, getTodayCats };
+  })();
+
+  function refreshProgressUI(){
+    const streak = Progress.getStreak();
+    const streakMsg = document.getElementById('streak-msg');
+    if(streakMsg){
+      streakMsg.innerHTML = streak>0
+        ? (fa(streak)+' روز است که به باغ سر زده‌ای'+ic('sprout','ms'))
+        : 'هر وقت آماده بودی، باغ منتظر توست'+ic('leaf','ms');
+    }
+    const weekChart = document.getElementById('week-chart');
+    if(weekChart){
+      const blocks = ['▁','▂','▃','▄','▅','▆','▇','█'];
+      const counts = Progress.weekCounts();
+      const max = Math.max(1, ...counts);
+      weekChart.textContent = counts.map(v => blocks[Math.min(7, Math.round((v/max)*7))]).join(' ');
+    }
+    refreshTodayCard();
+  }
+
+  function refreshTodayCard(){
+    const cats = Progress.getTodayCats();
+    ['memory','focus','calm'].forEach(c=>{
+      const el = document.getElementById('today-'+c);
+      if(el) el.classList.toggle('done', !!cats[c]);
+    });
+  }
+
+  function fireConfetti(n){
+    confettiLayer.innerHTML='';
+    const pieces = ['leaf','sprout','sparkle','c_flower'];
+    for(let i=0;i<n;i++){
+      const p = document.createElement('div');
+      p.className='confetti-piece';
+      p.innerHTML = ic(pieces[Math.floor(Math.random()*pieces.length)]); p.style.color = Math.random()<0.5 ? 'var(--gold-light)' : 'var(--cream)';
+      p.style.left = (15+Math.random()*70)+'%';
+      p.style.animationDelay = (Math.random()*0.5)+'s';
+      p.style.animationDuration = (1.6+Math.random()*0.8)+'s';
+      p.style.fontSize = (14+Math.random()*10)+'px';
+      confettiLayer.appendChild(p);
+    }
+  }
+
+  function bestKey(id){ return 'baghhoosh_stars_' + id; }
+  function getBestStars(id){ try { return parseInt(localStorage.getItem(bestKey(id))||'0'); } catch(e){ return 0; } }
+  function setBestStars(id, stars){
+    const cur = getBestStars(id);
+    if(stars > cur){ try { localStorage.setItem(bestKey(id), String(stars)); } catch(e){} }
+  }
+  function starString(n){ return n>0 ? (ic('leaf_fill','ms')).repeat(n) : '—'; }
+
+  /* ================= FAVORITES ================= */
+  const FAV_KEY = 'baghhoosh_favs_v1';
+  function getFavs(){ try{ return JSON.parse(localStorage.getItem(FAV_KEY)||'[]'); }catch(e){ return []; } }
+  function isFav(id){ return getFavs().indexOf(id)>-1; }
+  function toggleFav(id){
+    const favs = getFavs();
+    const i = favs.indexOf(id);
+    if(i>-1) favs.splice(i,1); else favs.push(id);
+    try{ localStorage.setItem(FAV_KEY, JSON.stringify(favs)); }catch(e){}
+  }
+  let favFilter = 'all';
+
+  /* ================= DAY / NIGHT ================= */
+  const DAYNIGHT_KEY = 'baghhoosh_daynight_v1';
+  const DAYNIGHT_ORDER = ['auto','morning','noon','sunset','night'];
+  const DAYNIGHT_ICON = {auto:'daynight_auto', morning:'sunrise', noon:'sun', sunset:'sunset', night:'moon'};
+  function getDayNightPref(){ try{ return localStorage.getItem(DAYNIGHT_KEY)||'auto'; }catch(e){ return 'auto'; } }
+  function resolveAutoMode(){
+    const h = new Date().getHours();
+    if(h>=5 && h<11) return 'morning';
+    if(h>=11 && h<17) return 'noon';
+    if(h>=17 && h<20) return 'sunset';
+    return 'night';
+  }
+  function applyDayNight(){
+    const pref = getDayNightPref();
+    const mode = pref==='auto' ? resolveAutoMode() : pref;
+    document.body.classList.remove('time-morning','time-noon','time-sunset','time-night');
+    document.body.classList.add('time-'+mode);
+    const sunMoon = document.getElementById('sun-moon');
+    if(sunMoon) sunMoon.innerHTML = ic(mode==='night' ? 'c_moon' : (mode==='sunset' ? 'c_sunset' : 'c_sun'));
+    const btn = document.getElementById('daynight-btn');
+    if(btn) btn.innerHTML = ic(DAYNIGHT_ICON[pref]);
+  }
+  function cycleDayNight(){
+    const pref = getDayNightPref();
+    const idx = DAYNIGHT_ORDER.indexOf(pref);
+    const next = DAYNIGHT_ORDER[(idx+1)%DAYNIGHT_ORDER.length];
+    try{ localStorage.setItem(DAYNIGHT_KEY, next); }catch(e){}
+    applyDayNight();
+  }
+
+  let cleanupFn = null;
+  function setCleanup(fn){ cleanupFn = fn; }
+  function runCleanup(){ if(cleanupFn){ try{ cleanupFn(); }catch(e){} cleanupFn = null; } }
+
+  let currentGame = null;
+  let gameStartTime = 0;
+  let CALM = false;
+  try{ CALM = localStorage.getItem('baghhoosh_calm')==='1'; }catch(e){}
+
+  function applyCalmClass(){ app.classList.toggle('calm-active', CALM); }
+  applyCalmClass();
+
+  function toggleCalm(){
+    CALM = !CALM;
+    try{ localStorage.setItem('baghhoosh_calm', CALM?'1':'0'); }catch(e){}
+    applyCalmClass();
+    updateCalmButton();
+  }
+  function updateCalmButton(){
+    const btn = document.getElementById('calm-toggle-btn');
+    if(btn){ btn.innerHTML = ic('leaf','m') + (CALM ? 'حالت آرام: روشن' : 'حالت آرام'); btn.classList.toggle('active', CALM); }
+  }
+
+  let sessionActive = false;
+  let sessionQueue = [];
+  let sessionStepIndex = 0;
+  let sessionMinutes = 5;
+
+  function openHub(){
+    runCleanup();
+    sessionActive = false;
+    gameScreen.style.display = 'none';
+    hub.style.display = 'flex';
+    applyDayNight();
+    updateCalmButton();
+    refreshProgressUI();
+    renderHub();
+  }
+
+  function openGame(id){
+    runCleanup();
+    currentGame = id;
+    gameStartTime = performance.now();
+    hub.style.display = 'none';
+    gameScreen.style.display = 'flex';
+    endOverlay.style.display = 'none';
+    confettiLayer.innerHTML='';
+    gameStat.textContent = '';
+    const g = GAMES[id];
+    gameTitle.textContent = g.title;
+    gameBody.innerHTML = '';
+    g.init();
+  }
+
+  function finishGame(statsHtml, stars, retryFn){
+    setBestStars(currentGame, stars);
+    const g = GAMES[currentGame];
+    Progress.logSession(g ? g.category : null);
+    if(sessionActive){
+      gameBody.innerHTML = '<div class="center-msg"><h3>آفرین '+ic('leaf')+'</h3><p>می‌ریم سراغ فعالیت بعدی...</p></div>';
+      setTimeout(nextSessionStep, 1300);
+      return;
+    }
+    const minutes = Math.max(1, Math.round((performance.now()-gameStartTime)/60000));
+    const quiet = CALM || (g && g.category==='calm');
+    endStars.style.display = 'none';
+    if(quiet){
+      endStats.innerHTML = 'چند دقیقه تمرکز کردی.<br><span style="opacity:0.75;font-size:12px;">زمان تمرین: '+fa(minutes)+' دقیقه</span>';
+      endXp.textContent = 'یک قدم کوچک برای ذهن آرام‌تر.';
+    } else {
+      endStats.innerHTML = 'چند دقیقه تمرکز کردی.<br>' + statsHtml +
+        '<br><span style="opacity:0.75;font-size:12px;">زمان تمرین: '+fa(minutes)+' دقیقه — بهترین رکورد شخصی: '+starString(getBestStars(currentGame))+'</span>';
+      endXp.innerHTML = 'امروز '+ (g?g.title:'') +' را تمرین کردی'+ic('leaf','ms');
+    }
+    endOverlay.style.display = 'flex';
+    Sound.tap();
+    if(!quiet && stars>=3) fireConfetti(8);
+    retryBtn.onclick = () => { runCleanup(); endOverlay.style.display='none'; retryFn(); };
+  }
+
+  /* ================= SESSION MODE (جلسه آرامش) ================= */
+  function startSession(minutes){
+    sessionActive = true;
+    sessionMinutes = minutes;
+    sessionQueue = ['breathe','focus'];
+    if(minutes>=5) sessionQueue.push('memory');
+    if(minutes>=10) sessionQueue.push('calmvisual');
+    sessionQueue.push('closing');
+    sessionStepIndex = 0;
+    hub.style.display='none'; gameScreen.style.display='flex'; endOverlay.style.display='none';
+    runSessionStep();
+  }
+  function nextSessionStep(){ if(!sessionActive) return; runCleanup(); sessionStepIndex++; runSessionStep(); }
+  function runSessionStep(){
+    if(sessionStepIndex >= sessionQueue.length){ return; }
+    const step = sessionQueue[sessionStepIndex];
+    gameStat.textContent=''; confettiLayer.innerHTML=''; endOverlay.style.display='none';
+    if(step==='breathe'){ gameTitle.textContent='نفس و موج'; runSessionBreathe(sessionMinutes>=10 ? 60000 : 30000); }
+    else if(step==='focus'){ openGame('count'); }
+    else if(step==='memory'){ openGame('memory'); }
+    else if(step==='calmvisual'){ gameTitle.textContent='دنبال نور'; runSessionFollowLight(sessionMinutes>=10 ? 60000 : 25000); }
+    else if(step==='closing'){ showSessionClosing(); }
+  }
+  function runSessionBreathe(duration){
+    gameBody.innerHTML =
+      '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
+        '<div id="s-breathe-circle" style="width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(217,192,143,0.5),rgba(124,148,115,0.35));"></div>' +
+        '<div id="s-breathe-label" style="margin-top:22px;color:var(--cream);font-size:14px;">آروم دم بگیر...</div></div>';
+    const circle = document.getElementById('s-breathe-circle');
+    const label = document.getElementById('s-breathe-label');
+    let inhale = true;
+    function tick(){
+      circle.style.transition='transform 4s ease-in-out';
+      circle.style.transform = inhale ? 'scale(1.3)' : 'scale(0.85)';
+      label.textContent = inhale ? 'آروم دم بگیر...' : 'آروم بازدم بده...';
+      inhale = !inhale;
+    }
+    tick();
+    const interval = setInterval(tick, 4200);
+    const timeout = setTimeout(()=>{ clearInterval(interval); nextSessionStep(); }, duration);
+    setCleanup(()=>{ clearInterval(interval); clearTimeout(timeout); });
+  }
+  function runSessionFollowLight(duration){
+    gameBody.innerHTML = '<div style="position:absolute;top:14px;left:0;right:0;text-align:center;color:var(--cream);font-size:13px;opacity:0.85;">نور رو با انگشتت دنبال کن</div>' +
+      '<div id="s-light-dot" style="position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,var(--gold-light),var(--gold));box-shadow:0 0 20px 8px rgba(217,192,143,0.4);"></div>';
+    const dot = document.getElementById('s-light-dot');
+    let W=gameBody.clientWidth,H=gameBody.clientHeight, running=true, raf, t0=performance.now();
+    function loop(now){
+      if(!running) return;
+      const t=(now-t0)/1000;
+      const cx=W/2+Math.sin(t*0.35)*(W*0.3), cy=H/2+Math.cos(t*0.27)*(H*0.22);
+      dot.style.transform='translate('+(cx-12)+'px,'+(cy-12)+'px)';
+      raf=requestAnimationFrame(loop);
+    }
+    raf=requestAnimationFrame(loop);
+    const timeout = setTimeout(()=>{ running=false; nextSessionStep(); }, duration);
+    setCleanup(()=>{ running=false; cancelAnimationFrame(raf); clearTimeout(timeout); });
+  }
+  function showSessionClosing(){
+    gameTitle.textContent='';
+    Progress.logSession('calm');
+    gameBody.innerHTML = '<div class="center-msg"><h3>جلسه‌ات تمام شد '+ic('leaf')+'</h3><p>حالا کمی آرام‌تر ادامه بده.</p><button class="primary" id="session-end-btn">بازگشت به باغ</button></div>';
+    document.getElementById('session-end-btn').addEventListener('click', openHub);
+    setCleanup(()=>{});
+  }
+
+  /* ================= LIBRARY (کتابخانه آرامش) ================= */
+  const LIBRARY_ITEMS = [
+    { icon:'leaf', text:'برای چند لحظه فقط به نفس‌کشیدنت توجه کن. نیازی نیست چیزی را تغییر بدی.' },
+    { icon:'eye', text:'تمرین مشاهده: به یک شیء نزدیک نگاه کن و سه ویژگی از آن پیدا کن که قبلاً ندیده بودی.' },
+    { icon:'brain', text:'حافظه مثل یک باغچه است؛ هرچه آرام‌تر تمرین کنی، بهتر رشد می‌کند.' },
+    { icon:'drop', text:'یک تمرین کوتاه: پنج ثانیه دم بگیر، پنج ثانیه نگه دار، پنج ثانیه بازدم بده.' },
+    { icon:'sprout', text:'تمرکز به‌معنی سرعت نیست؛ به‌معنی حضور کامل در همان یک کار است.' },
+    { icon:'c_flower', text:'اگر امروز حال بازی‌کردن نداری، فقط چند دقیقه در باغ بمان. همین هم کافی است.' }
+  ];
+  function openLibrary(){
+    runCleanup();
+    sessionActive = false;
+    currentGame = null;
+    hub.style.display='none'; gameScreen.style.display='flex'; endOverlay.style.display='none';
+    gameTitle.textContent='کتابخانه آرامش'; gameStat.textContent='';
+    const cardsHtml = LIBRARY_ITEMS.map(it =>
+      '<div style="background:rgba(30,43,32,0.5);border:1px solid rgba(217,192,143,0.3);border-radius:14px;padding:14px;margin-bottom:10px;color:var(--cream);font-size:13px;line-height:1.9;">' +
+      '<span style="font-size:18px;color:var(--gold-light);">'+ic(it.icon,'ms')+'</span> '+it.text + '</div>'
+    ).join('');
+    gameBody.innerHTML = '<div style="position:absolute;inset:0;overflow-y:auto;padding:16px;">'+cardsHtml+'</div>';
+    setCleanup(()=>{});
+  }
+
+  function bumpStat(){ gameStat.classList.remove('pulse'); void gameStat.offsetWidth; gameStat.classList.add('pulse'); }
+
+  backBtn.addEventListener('click', openHub);
+  hubBtn.addEventListener('click', openHub);
+  document.getElementById('another-btn').addEventListener('click', openHub);
+  document.getElementById('daynight-btn').addEventListener('click', cycleDayNight);
+  document.getElementById('calm-toggle-btn').addEventListener('click', toggleCalm);
+  document.querySelectorAll('.session-btn').forEach(b=>{
+    b.addEventListener('click', ()=> startSession(parseInt(b.dataset.min)));
+  });
+  document.getElementById('library-open-btn').addEventListener('click', openLibrary);
+
+  let suggestedCategory = null;
+  document.querySelectorAll('#suggest-row .suggest-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      document.querySelectorAll('#suggest-row .suggest-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      suggestedCategory = b.dataset.cat;
+      renderHub();
+      const target = document.querySelector('.cat-header[data-cat="'+suggestedCategory+'"]');
+      if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  });
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      favFilter = c.dataset.fav;
+      renderHub();
+    });
+  });
+
+  function refreshSoundUI(){
+    const type = Ambient.getType();
+    document.querySelectorAll('.sound-btn').forEach(b=> b.classList.toggle('active', b.dataset.sound===type));
+    const vol = document.getElementById('sound-volume');
+    if(vol) vol.value = Ambient.getVolume();
+    const muteBtn = document.getElementById('mute-all-btn');
+    if(muteBtn) muteBtn.classList.toggle('active', Ambient.isMuted());
+  }
+  document.querySelectorAll('.sound-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      Ambient.play(b.dataset.sound);
+      refreshSoundUI();
+    });
+  });
+  document.getElementById('sound-volume').addEventListener('input', (e)=>{
+    Ambient.setVolume(parseFloat(e.target.value));
+  });
+  document.getElementById('mute-all-btn').addEventListener('click', ()=>{
+    Ambient.setMuted(!Ambient.isMuted());
+    refreshSoundUI();
+  });
+  refreshSoundUI();
+
+  const CATEGORY_META = {
+    memory:   { label:'حافظه', icon:'brain' },
+    focus:    { label:'تمرکز', icon:'target' },
+    precision:{ label:'دقت', icon:'eye' },
+    reaction: { label:'واکنش', icon:'bolt' },
+    calm:     { label:'آرامش', icon:'leaf' },
+    creativity:{ label:'خلاقیت', icon:'palette' }
+  };
+  const CATEGORY_ORDER = ['calm','focus','memory','precision','reaction','creativity'];
+
+  function makeCard(id, idx){
+    const g = GAMES[id];
+    const stars = getBestStars(id);
+    const card = document.createElement('div');
+    card.className = 'game-card';
+    card.style.animationDelay = (idx*0.03)+'s';
+    card.innerHTML =
+      '<button class="g-fav-btn'+(isFav(id)?' on':'')+'" data-id="'+id+'">'+ic(isFav(id)?'leaf_fill':'leaf')+'</button>' +
+      '<span class="g-icon">'+ic(g.icon)+'</span>' +
+      '<div class="g-title">'+g.title+'</div>' +
+      '<div class="g-desc">'+g.desc+'</div>' +
+      '<div class="g-stars">'+ (stars>0 ? starString(stars) : '—') +'</div>';
+    card.querySelector('.g-fav-btn').addEventListener('click', (e)=>{
+      e.stopPropagation();
+      toggleFav(id);
+      renderHub();
+    });
+    card.addEventListener('click', () => openGame(id));
+    return card;
+  }
+
+  function renderHub(){
+    hubGrid.innerHTML = '';
+    const favs = getFavs();
+    let idx = 0;
+    CATEGORY_ORDER.forEach(catId => {
+      let ids = Object.keys(GAMES).filter(id => GAMES[id].category===catId);
+      if(favFilter==='favs') ids = ids.filter(id => favs.indexOf(id)>-1);
+      if(ids.length===0) return;
+      const meta = CATEGORY_META[catId];
+      const header = document.createElement('div');
+      header.className = 'cat-header';
+      header.dataset.cat = catId;
+      header.style.gridColumn = '1 / -1';
+      header.innerHTML = ic(meta.icon,'m')+meta.label;
+      hubGrid.appendChild(header);
+      ids.forEach(id => { hubGrid.appendChild(makeCard(id, idx)); idx++; });
+    });
+    if(favFilter==='favs' && favs.length===0){
+      const empty = document.createElement('div');
+      empty.style.gridColumn='1 / -1';
+      empty.style.textAlign='center';
+      empty.style.color='#cdd9c4';
+      empty.style.fontSize='12.5px';
+      empty.style.padding='20px 0';
+      empty.textContent = 'هنوز چیزی رو مورد علاقه علامت نزدی';
+      hubGrid.appendChild(empty);
+    }
+  }
+
+  /* =======================================================
+     GAME 1 — انارچین (catch)
+  ======================================================= */
+  function initCatch(){
+    gameBody.innerHTML = '<canvas id="catch-canvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>' +
+      '<div id="catch-hearts" style="position:absolute;top:10px;left:14px;color:#F2E8D5;font-size:18px;letter-spacing:3px;z-index:5;"></div>';
+    const canvas = document.getElementById('catch-canvas');
+    const ctx = canvas.getContext('2d');
+    const heartsEl = document.getElementById('catch-hearts');
+    let W,H,DPR;
+    function resize(){
+      DPR = Math.min(window.devicePixelRatio||1,2);
+      W = gameBody.clientWidth; H = gameBody.clientHeight;
+      canvas.width = W*DPR; canvas.height = H*DPR;
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const basket = { w:70, h:42, x:0, y:0 };
+    function resetBasket(){ basket.x = W/2-basket.w/2; basket.y = H-70; }
+    resetBasket();
+
+    let items=[], spawnTimer=0, elapsed=0, score=0, lives=3, running=true, lastTime=performance.now(), timeLeft=45000;
+
+    const TYPES = {
+      seed:{ emoji:'c_seed', points:10, weight:6, bad:false, r:15 },
+      pom:{ emoji:'c_pom', points:25, weight:2, bad:false, r:19 },
+      thorn:{ emoji:'c_thorn', points:0, weight:2, bad:true, r:16 },
+      rotten:{ emoji:'c_dryleaf', points:0, weight:1, bad:true, r:16 }
+    };
+    function pickType(){
+      const pool=[];
+      for(const k in TYPES) for(let i=0;i<TYPES[k].weight;i++) pool.push(k);
+      return pool[Math.floor(Math.random()*pool.length)];
+    }
+    function spawnItem(){
+      const key = pickType();
+      items.push({ key, r:TYPES[key].r, x:Math.random()*(W-40)+20, y:-30, vy:2+Math.random()*1.5+Math.min(elapsed/40000,2), rot:Math.random()*6, vr:(Math.random()-0.5)*0.06 });
+    }
+    function updateHearts(){ heartsEl.innerHTML = ic('leaf_fill','m').repeat(lives)+ic('leaf','m dim').repeat(3-lives); }
+    updateHearts();
+    function fa2(){ gameStat.textContent = fa(score) + ' امتیاز'; bumpStat(); }
+    fa2();
+
+    let pointerActive=false;
+    function moveTo(px){ const rect = canvas.getBoundingClientRect(); basket.x = Math.max(6, Math.min(W-basket.w-6, px-rect.left-basket.w/2)); }
+    function onDown(e){ pointerActive=true; moveTo(e.clientX); }
+    function onMove(e){ if(pointerActive) moveTo(e.clientX); }
+    function onUp(){ pointerActive=false; }
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+
+    let keyLeft=false, keyRight=false;
+    function onKD(e){ if(e.key==='ArrowLeft') keyLeft=true; if(e.key==='ArrowRight') keyRight=true; }
+    function onKU(e){ if(e.key==='ArrowLeft') keyLeft=false; if(e.key==='ArrowRight') keyRight=false; }
+    window.addEventListener('keydown', onKD);
+    window.addEventListener('keyup', onKU);
+
+    function overlap(cx,cy,r,rx,ry,rw,rh){
+      const cxp=Math.max(rx,Math.min(cx,rx+rw)), cyp=Math.max(ry,Math.min(cy,ry+rh));
+      const dx=cx-cxp, dy=cy-cyp; return dx*dx+dy*dy < r*r;
+    }
+
+    function drawBasket(){
+      const {x,y,w,h}=basket;
+      ctx.save(); ctx.translate(x+w/2,y+h/2);
+      ctx.beginPath();
+      ctx.moveTo(-w/2,-h/2+8);
+      ctx.quadraticCurveTo(-w/2-4,h/2,0,h/2+6);
+      ctx.quadraticCurveTo(w/2+4,h/2,w/2,-h/2+8);
+      ctx.closePath();
+      const grad=ctx.createLinearGradient(0,-h/2,0,h/2);
+      grad.addColorStop(0,'#D9B84A'); grad.addColorStop(1,'#B98A1F');
+      ctx.fillStyle=grad; ctx.fill();
+      ctx.strokeStyle='#8a6f1a'; ctx.lineWidth=2; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0,-h/2+8,w/2,7,0,0,Math.PI*2);
+      ctx.fillStyle='#F2E8D5'; ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    function drawItem(it){
+      const t=TYPES[it.key];
+      ctx.save(); ctx.translate(it.x,it.y); ctx.rotate(it.rot);
+      const img = svgImage(t.emoji);
+      if(img.complete && img.naturalWidth){ ctx.drawImage(img, -it.r*1.25, -it.r*1.25, it.r*2.5, it.r*2.5); }
+      ctx.restore();
+    }
+
+    let raf;
+    function loop(now){
+      if(!running) return;
+      const dt=Math.min(now-lastTime,40); lastTime=now; elapsed+=dt; timeLeft-=dt;
+      if(keyLeft) basket.x-=6; if(keyRight) basket.x+=6;
+      basket.x=Math.max(6,Math.min(W-basket.w-6,basket.x));
+
+      spawnTimer+=dt;
+      const interval=Math.max(380,900-elapsed/50);
+      if(spawnTimer>interval){ spawnTimer=0; spawnItem(); }
+
+      for(let i=items.length-1;i>=0;i--){
+        const it=items[i]; it.y+=it.vy*(dt/16); it.rot+=it.vr;
+        if(overlap(it.x,it.y,it.r*0.55,basket.x,basket.y,basket.w,basket.h)){
+          const t=TYPES[it.key];
+          if(t.bad){
+            Sound.catchBad();
+            if(!CALM){ lives--; updateHearts(); if(lives<=0){ items.splice(i,1); return endRound(); } }
+          }
+          else { score+=t.points; fa2(); Sound.catchGood(); }
+          items.splice(i,1); continue;
+        }
+        if(it.y>H+40) items.splice(i,1);
+      }
+      if(timeLeft<=0) return endRound();
+
+      ctx.clearRect(0,0,W,H);
+      for(const it of items) drawItem(it);
+      drawBasket();
+      raf=requestAnimationFrame(loop);
+    }
+    raf=requestAnimationFrame(loop);
+
+    function endRound(){
+      running=false;
+      let stars = score>=300?3:score>=150?2:score>0?1:0;
+      finishGame('امتیاز: '+fa(score)+' — جون باقی‌مانده: '+fa(lives), stars, initCatch);
+    }
+
+    setCleanup(()=>{
+      running=false;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('keydown', onKD);
+      window.removeEventListener('keyup', onKU);
+    });
+  }
+
+  /* =======================================================
+     GAME 2 — رنگ درست (Stroop)
+  ======================================================= */
+  function initStroop(){
+    gameBody.innerHTML =
+      '<div id="stroop-word"></div><div id="stroop-sub">روی رنگِ جوهر نوشته لمس کن، نه روی معنیِ کلمه</div>' +
+      '<div id="stroop-swatches"></div>';
+    const wordEl = document.getElementById('stroop-word');
+    const swatchesEl = document.getElementById('stroop-swatches');
+    const COLORS = [
+      {name:'قرمز', hex:'#C8574F'}, {name:'آبی', hex:'#4F86B8'},
+      {name:'سبز', hex:'#5FA05A'}, {name:'زرد', hex:'#D9B84A'}
+    ];
+    let round=0, correct=0, totalRounds=15, timer=null, roundTimeMs=2400, running=true;
+
+    function fa2(){ gameStat.textContent = fa(correct)+'/'+fa(round); bumpStat(); }
+    fa2();
+
+    function nextRound(){
+      if(round>=totalRounds) return endRound();
+      round++;
+      roundTimeMs = CALM ? 4000 : Math.max(1200, 2400 - round*70);
+      const wordObj = COLORS[Math.floor(Math.random()*4)];
+      const inkObj = COLORS[Math.floor(Math.random()*4)];
+      wordEl.textContent = wordObj.name;
+      wordEl.style.color = inkObj.hex;
+      fa2();
+      const opts = [inkObj];
+      while(opts.length<4){
+        const c = COLORS[Math.floor(Math.random()*4)];
+        if(!opts.find(o=>o.hex===c.hex)) opts.push(c);
+      }
+      opts.sort(()=>Math.random()-0.5);
+      swatchesEl.innerHTML='';
+      opts.forEach(c=>{
+        const b=document.createElement('div');
+        b.className='swatch-btn'; b.style.background=c.hex;
+        b.addEventListener('click', ()=>{
+          clearTimeout(timer);
+          if(c.hex===inkObj.hex){ correct++; Sound.correct(); } else { Sound.wrong(); }
+          fa2();
+          nextRound();
+        });
+        swatchesEl.appendChild(b);
+      });
+      timer = setTimeout(()=>{ nextRound(); }, roundTimeMs);
+    }
+    function endRound(){
+      running=false; clearTimeout(timer);
+      let stars = correct>=13?3:correct>=9?2:correct>=1?1:0;
+      finishGame('پاسخ درست: '+fa(correct)+' از '+fa(totalRounds), stars, initStroop);
+    }
+    nextRound();
+    setCleanup(()=>{ running=false; clearTimeout(timer); });
+  }
+
+  /* =======================================================
+     GAME 3 — دنبال عدد (Sequence tap)
+  ======================================================= */
+  function initSequence(){
+    gameBody.innerHTML = '<div id="seq-grid"></div>';
+    const grid = document.getElementById('seq-grid');
+    const total = 20;
+    let nums = Array.from({length:total}, (_,i)=>i+1);
+    nums.sort(()=>Math.random()-0.5);
+    let next = 1, startTime = performance.now(), running=true, penalty=0, interval;
+
+    function fa2(){
+      const elapsed = (performance.now()-startTime+penalty)/1000;
+      gameStat.textContent = elapsed.toFixed(1)+'s';
+    }
+    interval = setInterval(fa2, 100);
+
+    grid.innerHTML='';
+    nums.forEach(n=>{
+      const t=document.createElement('div');
+      t.className='seq-tile'; t.textContent=fa(n); t.dataset.n=n;
+      t.addEventListener('click', ()=>{
+        if(!running) return;
+        if(parseInt(t.dataset.n)===next){
+          t.classList.add('done'); Sound.tap();
+          next++;
+          if(next>total) return endRound();
+        } else {
+          t.classList.add('wrong','shake'); Sound.wrong();
+          penalty += 800;
+          setTimeout(()=>t.classList.remove('wrong','shake'),250);
+        }
+      });
+      grid.appendChild(t);
+    });
+
+    function endRound(){
+      running=false; clearInterval(interval);
+      const totalTime = (performance.now()-startTime+penalty)/1000;
+      let stars = totalTime<=20?3:totalTime<=35?2:1;
+      finishGame('زمان: '+totalTime.toFixed(1)+' ثانیه', stars, initSequence);
+    }
+    setCleanup(()=>{ running=false; clearInterval(interval); });
+  }
+
+  /* =======================================================
+     GAME 4 — حافظه رنگی (Simon)
+  ======================================================= */
+  function initSimon(){
+    gameBody.innerHTML = '<div id="simon-grid">' +
+      [0,1,2,3].map(c=>'<div class="simon-pad" data-c="'+c+'"></div>').join('') +
+      '</div><div id="simon-msg">به دنباله نگاه کن...</div>';
+    const pads = Array.from(document.querySelectorAll('.simon-pad'));
+    const msg = document.getElementById('simon-msg');
+    let sequence=[], playerPos=0, level=0, accepting=false, running=true, timeouts=[];
+
+    function fa2(){ gameStat.textContent = 'مرحله ' + fa(level); }
+    fa2();
+
+    function lightPad(c, dur){
+      return new Promise(res=>{
+        const p = pads[c];
+        p.classList.add('lit');
+        Sound.tap();
+        const t1=setTimeout(()=>{ p.classList.remove('lit'); res(); }, dur);
+        timeouts.push(t1);
+      });
+    }
+    async function playSequence(){
+      accepting=false; msg.textContent='به دنباله نگاه کن...';
+      await wait(500);
+      for(const c of sequence){ if(!running) return; await lightPad(c, 480); await wait(180); }
+      if(!running) return;
+      playerPos=0; accepting=true; msg.textContent='حالا دنباله رو تکرار کن';
+    }
+    function wait(ms){ return new Promise(res=>{ const t=setTimeout(res,ms); timeouts.push(t); }); }
+
+    function nextLevel(){
+      level++; fa2();
+      sequence.push(Math.floor(Math.random()*4));
+      playSequence();
+    }
+
+    pads.forEach(p=>{
+      p.addEventListener('click', ()=>{
+        if(!accepting || !running) return;
+        const c = parseInt(p.dataset.c);
+        p.classList.add('lit'); Sound.tap(); setTimeout(()=>p.classList.remove('lit'),200);
+        if(c===sequence[playerPos]){
+          playerPos++;
+          if(playerPos>=sequence.length){ accepting=false; setTimeout(nextLevel,600); }
+        } else {
+          accepting=false; Sound.wrong();
+          if(CALM){ msg.textContent='اشکالی نداره، دوباره نگاه کن'; setTimeout(playSequence,700); return; }
+          return endRound();
+        }
+      });
+    });
+
+    function endRound(){
+      running=false;
+      let stars = level>=8?3:level>=5?2:level>=1?1:0;
+      finishGame('به مرحله '+fa(level)+' رسیدی', stars, initSimon);
+    }
+    nextLevel();
+    setCleanup(()=>{ running=false; timeouts.forEach(clearTimeout); });
+  }
+
+  /* =======================================================
+     GAME 5 — جفت‌یاب (Memory match)
+  ======================================================= */
+  function initMemory(){
+    gameBody.innerHTML = '<div id="memory-grid"></div>';
+    const grid = document.getElementById('memory-grid');
+    const emojiSet = ['c_grape','c_melon','c_lemon','c_strawberry','c_cherry','c_kiwi'];
+    let cards = emojiSet.concat(emojiSet);
+    cards.sort(()=>Math.random()-0.5);
+    let flipped=[], matched=0, moves=0, running=true, lock=false;
+
+    function fa2(){ gameStat.textContent = fa(moves)+' حرکت'; }
+    fa2();
+
+    grid.innerHTML='';
+    cards.forEach((emo,idx)=>{
+      const c=document.createElement('div');
+      c.className='mem-card'; c.dataset.emo=emo; c.dataset.idx=idx;
+      c.innerHTML='';
+      c.addEventListener('click', ()=>{
+        if(lock || !running) return;
+        if(c.classList.contains('flipped')||c.classList.contains('matched')) return;
+        c.classList.add('flipped'); c.innerHTML=ic(emo); Sound.tap();
+        flipped.push(c);
+        if(flipped.length===2){
+          moves++; fa2(); lock=true;
+          const [a,b]=flipped;
+          if(a.dataset.emo===b.dataset.emo){
+            a.classList.add('matched'); b.classList.add('matched'); Sound.correct();
+            matched++; flipped=[]; lock=false;
+            if(matched===emojiSet.length) return endRound();
+          } else {
+            setTimeout(()=>{
+              Sound.wrong();
+              a.classList.remove('flipped'); a.innerHTML='';
+              b.classList.remove('flipped'); b.innerHTML='';
+              flipped=[]; lock=false;
+            }, 700);
+          }
+        }
+      });
+      grid.appendChild(c);
+    });
+
+    function endRound(){
+      running=false;
+      let stars = moves<=16?3:moves<=24?2:1;
+      finishGame('تعداد حرکت: '+fa(moves), stars, initMemory);
+    }
+    setCleanup(()=>{ running=false; });
+  }
+
+  /* =======================================================
+     GAME 6 — واکنش سریع (Reaction time)
+  ======================================================= */
+  function initReaction(){
+    gameBody.innerHTML = '<div id="reaction-zone" class="wait">' +
+      '<div id="reaction-label">صبر کن...</div><div id="reaction-sub">وقتی رنگ سبز شد لمس کن</div></div>';
+    const zone = document.getElementById('reaction-zone');
+    const label = document.getElementById('reaction-label');
+    const sub = document.getElementById('reaction-sub');
+    let round=0, totalRounds=5, results=[], phase='wait', showTime=0, timer=null, running=true;
+
+    function fa2(){ gameStat.textContent = fa(round)+'/'+fa(totalRounds); }
+    fa2();
+
+    function startRound(){
+      if(round>=totalRounds) return endRound();
+      round++; fa2();
+      phase='wait';
+      zone.className='wait';
+      label.textContent='صبر کن...';
+      sub.textContent='وقتی رنگ سبز شد لمس کن';
+      const delay = 1000+Math.random()*2200;
+      timer = setTimeout(()=>{
+        phase='go'; zone.className='go';
+        label.textContent='الان!'; sub.textContent='';
+        showTime = performance.now();
+      }, delay);
+    }
+    zone.addEventListener('click', ()=>{
+      if(!running) return;
+      if(phase==='wait'){
+        clearTimeout(timer); Sound.wrong();
+        phase='early'; zone.className='early';
+        label.textContent='زود بود!'; sub.textContent='صبر کن رنگ سبز بشه';
+        results.push(600);
+        setTimeout(startRound, 900);
+      } else if(phase==='go'){
+        const rt = performance.now()-showTime;
+        results.push(Math.round(rt)); Sound.correct();
+        phase='result';
+        label.textContent = fa(Math.round(rt)) + ' میلی‌ثانیه';
+        sub.textContent='';
+        setTimeout(startRound, 700);
+      }
+    });
+
+    function endRound(){
+      running=false; clearTimeout(timer);
+      const avg = Math.round(results.reduce((a,b)=>a+b,0)/results.length);
+      let stars = avg<=300?3:avg<=450?2:1;
+      finishGame('میانگین واکنش: '+fa(avg)+' میلی‌ثانیه', stars, initReaction);
+    }
+    startRound();
+    setCleanup(()=>{ running=false; clearTimeout(timer); });
+  }
+
+  /* =======================================================
+     GAME 7 — متفاوت کدومه (Odd one out)
+  ======================================================= */
+  function initOdd(){
+    gameBody.innerHTML = '<div id="odd-timerbar"></div><div id="odd-grid"></div>';
+    const grid = document.getElementById('odd-grid');
+    const bar = document.getElementById('odd-timerbar');
+    const baseEmojis = ['c_pom','c_grape','c_lemon','c_cherry','c_flower','c_star','c_blue','c_clover'];
+    let round=0, running=true, timer=null, barRaf=null;
+
+    function fa2(){ gameStat.textContent = 'مرحله '+fa(round); }
+    fa2();
+
+    function nextRound(){
+      round++; fa2();
+      const size = Math.min(4, 2+Math.floor(round/3));
+      const cells = size*size;
+      const emo = baseEmojis[Math.floor(Math.random()*baseEmojis.length)];
+      const oddIdx = Math.floor(Math.random()*cells);
+      grid.style.gridTemplateColumns = 'repeat('+size+',1fr)';
+      grid.innerHTML='';
+      for(let i=0;i<cells;i++){
+        const cell=document.createElement('div');
+        cell.className='odd-cell';
+        cell.innerHTML=ic(emo);
+        if(i===oddIdx){ cell.style.filter='brightness(0.6) saturate(1.4)'; cell.style.transform='scale(0.85) rotate(180deg)'; }
+        cell.addEventListener('click', ()=>{
+          if(!running) return;
+          if(i===oddIdx){ Sound.correct(); clearTimeout(timer); cancelAnimationFrame(barRaf); nextRound(); }
+          else {
+            Sound.wrong();
+            if(CALM){ clearTimeout(timer); cancelAnimationFrame(barRaf); return nextRound(); }
+            return endRound();
+          }
+        });
+        grid.appendChild(cell);
+      }
+      const roundTime = CALM ? 6000 : Math.max(1500, 4000-round*180);
+      const t0 = performance.now();
+      bar.style.width='100%';
+      function tick(){
+        if(!running) return;
+        const p = 1-(performance.now()-t0)/roundTime;
+        bar.style.width = Math.max(0,p*100)+'%';
+        if(p>0) barRaf = requestAnimationFrame(tick);
+      }
+      barRaf = requestAnimationFrame(tick);
+      timer = setTimeout(()=>{ if(CALM) return nextRound(); return endRound(); }, roundTime);
+    }
+
+    function endRound(){
+      running=false; clearTimeout(timer); cancelAnimationFrame(barRaf);
+      let cleared = round-1;
+      let stars = cleared>=8?3:cleared>=5?2:cleared>=1?1:0;
+      finishGame('مرحله‌های موفق: '+fa(cleared), stars, initOdd);
+    }
+    nextRound();
+    setCleanup(()=>{ running=false; clearTimeout(timer); cancelAnimationFrame(barRaf); });
+  }
+
+  /* =======================================================
+     GAME 8 — تمرکز نقطه (Focus / Go-No-Go)
+  ======================================================= */
+  function initFocus(){
+    gameBody.innerHTML =
+      '<div id="focus-target-label">فقط روی نقطه <b id="focus-target-name"></b> لمس کن</div>' +
+      '<div id="focus-zone"><div id="focus-dot"></div></div>';
+    const label = document.getElementById('focus-target-name');
+    const dot = document.getElementById('focus-dot');
+    const COLORS = [
+      {name:'قرمز', hex:'#C8574F'}, {name:'آبی', hex:'#4F86B8'},
+      {name:'سبز', hex:'#5FA05A'}, {name:'زرد', hex:'#D9B84A'}
+    ];
+    const target = COLORS[Math.floor(Math.random()*4)];
+    label.textContent = target.name;
+    let score=0, round=0, totalRounds=20, running=true, active=false, curColor=null, timer=null;
+
+    function fa2(){ gameStat.textContent = fa(score)+' امتیاز'; }
+    fa2();
+
+    function nextFlash(){
+      if(round>=totalRounds) return endRound();
+      round++;
+      curColor = COLORS[Math.floor(Math.random()*4)];
+      dot.style.background = curColor.hex;
+      dot.style.opacity='1';
+      active = true;
+      const showTime = Math.max(500, 950-round*15);
+      timer = setTimeout(()=>{
+        active=false; dot.style.opacity='0.15';
+        setTimeout(nextFlash, 260+Math.random()*300);
+      }, showTime);
+    }
+    dot.addEventListener('click', ()=>{
+      if(!running || !active) return;
+      if(curColor.hex===target.hex){ score+=2; Sound.correct(); } else { score=Math.max(0,score-2); Sound.wrong(); }
+      fa2();
+      active=false;
+      clearTimeout(timer);
+      dot.style.opacity='0.15';
+      setTimeout(nextFlash, 260+Math.random()*300);
+    });
+
+    function endRound(){
+      running=false; clearTimeout(timer);
+      let stars = score>=30?3:score>=18?2:score>=1?1:0;
+      finishGame('امتیاز نهایی: '+fa(score), stars, initFocus);
+    }
+    setTimeout(nextFlash, 700);
+    setCleanup(()=>{ running=false; clearTimeout(timer); });
+  }
+
+  /* =======================================================
+     GAME 9 — زیر کدوم لیوانه؟ (Shell game)
+  ======================================================= */
+  function initCups(){
+    gameBody.innerHTML =
+      '<div id="cups-zone"><div id="cups-msg">توپ رو نگاه کن...</div><div id="cups-row"></div></div>';
+    const msg = document.getElementById('cups-msg');
+    const row = document.getElementById('cups-row');
+    let round=0, running=true, positions=[0,1,2], ballPos=0, locked=true, timeouts=[];
+
+    function fa2(){ gameStat.textContent = 'مرحله '+fa(round); }
+    fa2();
+
+    function wait(ms){ return new Promise(res=>{ const t=setTimeout(res,ms); timeouts.push(t); }); }
+
+    function buildCups(){
+      row.innerHTML='';
+      for(let i=0;i<3;i++){
+        const cup=document.createElement('div');
+        cup.className='cup';
+        cup.innerHTML='<div class="cup-body"></div>';
+        cup.addEventListener('click', ()=> onPick(i));
+        row.appendChild(cup);
+      }
+    }
+    function cupEl(pos){ return row.children[pos]; }
+
+    async function playRound(){
+      round++; fa2(); locked=true;
+      msg.textContent='توپ رو نگاه کن...';
+      ballPos = Math.floor(Math.random()*3);
+      buildCups();
+      const target = cupEl(ballPos);
+      target.classList.add('lifted');
+      target.querySelector('.cup-body').innerHTML = '<span class="cup-ball">'+ic('c_ball')+'</span>';
+      await wait(900);
+      target.classList.remove('lifted');
+      target.querySelector('.cup-body').innerHTML='';
+      await wait(400);
+      msg.textContent='قاطی می‌کنن...';
+      const shuffles = CALM ? Math.min(2+Math.floor(round/3), 5) : Math.min(3+Math.floor(round/2), 8);
+      for(let s=0;s<shuffles;s++){
+        if(!running) return;
+        const a = Math.floor(Math.random()*3), b = (a+1+Math.floor(Math.random()*2))%3;
+        await swap(a,b);
+      }
+      if(!running) return;
+      msg.textContent='زیر کدوم لیوانه؟';
+      locked=false;
+    }
+
+    // cups look identical, so we track the ball by visual position only
+    function swap(a,b){
+      return new Promise(res=>{
+        const elA = cupEl(a), elB = cupEl(b);
+        if(!elA || !elB){ return res(); }
+        const dx = elB.getBoundingClientRect().left - elA.getBoundingClientRect().left;
+        elA.style.transform = 'translateX('+dx+'px)';
+        elB.style.transform = 'translateX('+(-dx)+'px)';
+        const t = setTimeout(()=>{
+          if(ballPos===a) ballPos=b; else if(ballPos===b) ballPos=a;
+          elA.style.transition='none'; elB.style.transition='none';
+          elA.style.transform=''; elB.style.transform='';
+          void elA.offsetWidth;
+          elA.style.transition=''; elB.style.transition='';
+          const t2 = setTimeout(res, 120);
+          timeouts.push(t2);
+        }, 450);
+        timeouts.push(t);
+      });
+    }
+
+    function onPick(slot){
+      if(locked || !running) return;
+      locked=true;
+      const el = cupEl(slot);
+      el.classList.add('lifted');
+      el.querySelector('.cup-body').innerHTML = slot===ballPos ? '<span class="cup-ball">'+ic('c_ball')+'</span>' : '<span class="cup-ball" style="color:var(--cream);opacity:.8">'+ic('wind')+'</span>';
+      if(slot===ballPos){
+        Sound.correct(); msg.textContent='آفرین! درست بود';
+        const t=setTimeout(playRound, 1100); timeouts.push(t);
+      } else {
+        Sound.wrong();
+        if(CALM){ msg.textContent='اشکالی نداره'; const t=setTimeout(playRound, 1300); timeouts.push(t); return; }
+        msg.textContent='اشتباه بود!';
+        const t=setTimeout(endRound, 1300); timeouts.push(t);
+      }
+    }
+
+    function endRound(){
+      running=false;
+      let cleared = round-1;
+      let stars = cleared>=6?3:cleared>=3?2:cleared>=1?1:0;
+      finishGame('مرحله‌های موفق: '+fa(cleared), stars, initCups);
+    }
+    playRound();
+    setCleanup(()=>{ running=false; timeouts.forEach(clearTimeout); });
+  }
+
+  /* =======================================================
+     GAME 10 — حافظه اعداد (Digit span)
+  ======================================================= */
+  function initDigits(){
+    gameBody.innerHTML =
+      '<div id="digits-display"></div><div id="digits-answer"></div><div id="digits-pad"></div>';
+    const display = document.getElementById('digits-display');
+    const answerEl = document.getElementById('digits-answer');
+    const pad = document.getElementById('digits-pad');
+    let level=3, sequence=[], userInput=[], phase='show', running=true, timeouts=[];
+
+    function fa2(){ gameStat.textContent = 'طول '+fa(level); }
+    fa2();
+
+    function wait(ms){ return new Promise(res=>{ const t=setTimeout(res,ms); timeouts.push(t); }); }
+
+    async function showSequence(){
+      phase='show'; answerEl.textContent=''; pad.innerHTML=''; fa2();
+      sequence = Array.from({length:level}, ()=>Math.floor(Math.random()*10));
+      display.innerHTML = '<span style="color:var(--gold-light)">'+ic('eye')+'</span>';
+      await wait(500);
+      for(const d of sequence){
+        if(!running) return;
+        display.innerHTML = '<span>'+fa(d)+'</span>';
+        await wait(650);
+        display.innerHTML='';
+        await wait(200);
+      }
+      if(!running) return;
+      display.innerHTML = '<span style="font-size:34px;">حالا وارد کن</span>';
+      buildPad();
+      userInput=[]; phase='input'; fa2();
+    }
+
+    function buildPad(){
+      const nums = [0,1,2,3,4,5,6,7,8,9];
+      pad.innerHTML='';
+      nums.forEach(n=>{
+        const b=document.createElement('div');
+        b.className='digit-btn'; b.textContent=fa(n); b.dataset.n=n;
+        b.addEventListener('click', ()=>{
+          if(phase!=='input' || !running) return;
+          userInput.push(n);
+          answerEl.textContent = userInput.map(fa).join(' ');
+          Sound.tap();
+          if(userInput.length===sequence.length){
+            checkAnswer();
+          }
+        });
+        pad.appendChild(b);
+      });
+    }
+
+    function checkAnswer(){
+      phase='check';
+      const ok = userInput.every((v,i)=>v===sequence[i]);
+      if(ok){
+        Sound.correct(); answerEl.style.color='var(--gold-light)';
+        level++;
+        const t=setTimeout(()=>{ answerEl.style.color=''; showSequence(); }, 700);
+        timeouts.push(t);
+      } else {
+        Sound.wrong();
+        display.innerHTML = '<span style="font-size:20px;opacity:0.85;">پاسخ درست: '+sequence.map(fa).join(' ')+'</span>';
+        if(CALM){
+          const t=setTimeout(showSequence, 1600);
+          timeouts.push(t);
+          return;
+        }
+        const t=setTimeout(endRound, 1400);
+        timeouts.push(t);
+      }
+    }
+
+    function endRound(){
+      running=false;
+      let reached = level-3;
+      let stars = reached>=6?3:reached>=3?2:reached>=1?1:0;
+      finishGame('طول دنباله: '+fa(level), stars, initDigits);
+    }
+    showSequence();
+    setCleanup(()=>{ running=false; timeouts.forEach(clearTimeout); });
+  }
+
+  /* =======================================================
+     GAME 11 — شمارش رنگ (Color counting)
+  ======================================================= */
+  function initCount(){
+    gameBody.innerHTML =
+      '<div id="count-grid"></div><div id="count-question"></div><div id="count-options"></div>';
+    const grid = document.getElementById('count-grid');
+    const question = document.getElementById('count-question');
+    const options = document.getElementById('count-options');
+    const COLORS = [
+      {name:'قرمز', hex:'#C8574F'}, {name:'آبی', hex:'#4F86B8'},
+      {name:'سبز', hex:'#5FA05A'}, {name:'زرد', hex:'#D9B84A'}
+    ];
+    let round=0, correctCount=0, totalRounds=8, running=true, timeouts=[];
+
+    function fa2(){ gameStat.textContent = fa(correctCount)+'/'+fa(round); }
+    fa2();
+
+    function wait(ms){ return new Promise(res=>{ const t=setTimeout(res,ms); timeouts.push(t); }); }
+
+    async function nextRound(){
+      if(round>=totalRounds) return endRound();
+      round++; fa2();
+      question.textContent='';
+      options.innerHTML='';
+      const size = Math.min(24, 12+round*2);
+      const target = COLORS[Math.floor(Math.random()*4)];
+      let targetCount = 0;
+      grid.innerHTML='';
+      for(let i=0;i<size;i++){
+        const c = COLORS[Math.floor(Math.random()*4)];
+        if(c.hex===target.hex) targetCount++;
+        const dot=document.createElement('div');
+        dot.className='count-dot'; dot.style.background=c.hex;
+        grid.appendChild(dot);
+      }
+      if(targetCount===0){ round--; return nextRound(); }
+      const showTime = Math.max(1400, 2600-round*120);
+      await wait(showTime);
+      if(!running) return;
+      grid.innerHTML='';
+      question.textContent = 'چند تا نقطه '+target.name+' بود؟';
+      const opts = new Set([targetCount]);
+      while(opts.size<4){
+        const v = Math.max(1, targetCount + Math.floor(Math.random()*7)-3);
+        opts.add(v);
+      }
+      const arr = Array.from(opts).sort(()=>Math.random()-0.5);
+      arr.forEach(v=>{
+        const b=document.createElement('div');
+        b.className='count-opt'; b.textContent=fa(v);
+        b.addEventListener('click', ()=>{
+          if(!running) return;
+          if(v===targetCount){ correctCount++; Sound.correct(); } else { Sound.wrong(); }
+          fa2();
+          nextRound();
+        });
+        options.appendChild(b);
+      });
+    }
+
+    function endRound(){
+      running=false;
+      let stars = correctCount>=7?3:correctCount>=4?2:correctCount>=1?1:0;
+      finishGame('پاسخ درست: '+fa(correctCount)+' از '+fa(totalRounds), stars, initCount);
+    }
+    nextRound();
+    setCleanup(()=>{ running=false; timeouts.forEach(clearTimeout); });
+  }
+
+  /* =======================================================
+     GAME 12 — حروف پرنده (Falling letters attention)
+  ======================================================= */
+  function initLetters(){
+    gameBody.innerHTML =
+      '<div id="letters-target">حرف هدف: <b id="letters-target-char"></b></div>' +
+      '<canvas id="letters-canvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>';
+    const targetLabel = document.getElementById('letters-target-char');
+    const canvas = document.getElementById('letters-canvas');
+    const ctx = canvas.getContext('2d');
+    const ALPH = ['ا','ب','پ','ت','ج','چ','د','ر','ز','س','ش','ک','گ','ل','م','ن','و','ه','ی'];
+    const target = ALPH[Math.floor(Math.random()*ALPH.length)];
+    targetLabel.textContent = target;
+
+    let W,H,DPR;
+    function resize(){
+      DPR = Math.min(window.devicePixelRatio||1,2);
+      W = gameBody.clientWidth; H = gameBody.clientHeight;
+      canvas.width = W*DPR; canvas.height = H*DPR;
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    let items=[], spawnTimer=0, elapsed=0, score=0, running=true, lastTime=performance.now(), timeLeft=40000;
+
+    function fa2(){ gameStat.textContent = fa(score)+' امتیاز'; }
+    fa2();
+
+    function spawnItem(){
+      const isTarget = Math.random()<0.32;
+      const ch = isTarget ? target : ALPH[Math.floor(Math.random()*ALPH.length)];
+      items.push({ ch, isTarget: ch===target, x:Math.random()*(W-40)+20, y:-30, vy:1.6+Math.random()*1.3+Math.min(elapsed/45000,1.8), r:22, hit:false });
+    }
+
+    function onTap(e){
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX-rect.left, py = e.clientY-rect.top;
+      for(let i=items.length-1;i>=0;i--){
+        const it = items[i];
+        const dx=px-it.x, dy=py-it.y;
+        if(dx*dx+dy*dy < (it.r*1.3)*(it.r*1.3)){
+          if(it.isTarget){ score+=10; Sound.correct(); } else { score=Math.max(0,score-8); Sound.wrong(); }
+          fa2();
+          items.splice(i,1);
+          return;
+        }
+      }
+    }
+    canvas.addEventListener('pointerdown', onTap);
+
+    let raf;
+    function loop(now){
+      if(!running) return;
+      const dt=Math.min(now-lastTime,40); lastTime=now; elapsed+=dt; timeLeft-=dt;
+      spawnTimer+=dt;
+      const interval=Math.max(420,850-elapsed/60);
+      if(spawnTimer>interval){ spawnTimer=0; spawnItem(); }
+      for(let i=items.length-1;i>=0;i--){
+        const it=items[i]; it.y+=it.vy*(dt/16);
+        if(it.y>H+30) items.splice(i,1);
+      }
+      if(timeLeft<=0) return endRound();
+      ctx.clearRect(0,0,W,H);
+      for(const it of items){
+        ctx.save();
+        ctx.beginPath(); ctx.arc(it.x,it.y,it.r,0,Math.PI*2);
+        ctx.fillStyle = it.isTarget ? 'rgba(227,185,58,0.25)' : 'rgba(242,232,213,0.12)';
+        ctx.fill();
+        ctx.strokeStyle = it.isTarget ? 'rgba(227,185,58,0.7)' : 'rgba(242,232,213,0.3)';
+        ctx.lineWidth=1.5; ctx.stroke();
+        ctx.fillStyle = '#F2E8D5';
+        ctx.font='bold 22px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(it.ch, it.x, it.y+1);
+        ctx.restore();
+      }
+      raf=requestAnimationFrame(loop);
+    }
+    raf=requestAnimationFrame(loop);
+
+    function endRound(){
+      running=false;
+      let stars = score>=180?3:score>=90?2:score>0?1:0;
+      finishGame('امتیاز: '+fa(score), stars, initLetters);
+    }
+    setCleanup(()=>{
+      running=false; cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      canvas.removeEventListener('pointerdown', onTap);
+    });
+  }
+
+  /* =======================================================
+     GAME 13 — دنبال نور (Follow the light) — no timer, no score, no failure
+  ======================================================= */
+  function initFollowLight(){
+    gameBody.innerHTML =
+      '<div id="light-hint" style="position:absolute;top:14px;left:0;right:0;text-align:center;color:var(--cream);font-size:13px;opacity:0.85;">نور رو با انگشتت دنبال کن</div>' +
+      '<div id="light-dot" style="position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,var(--gold-light),var(--gold));box-shadow:0 0 22px 8px rgba(217,192,143,0.45);"></div>';
+    const dot = document.getElementById('light-dot');
+    let W = gameBody.clientWidth, H = gameBody.clientHeight;
+    let running = true, raf, t0 = performance.now(), dcx = W/2, dcy = H/2;
+    gameBody.style.touchAction = 'none';
+    function onFinger(e){
+      const r = gameBody.getBoundingClientRect();
+      const near = Math.hypot(e.clientX-r.left-dcx, e.clientY-r.top-dcy) < 70;
+      dot.style.boxShadow = near ? '0 0 36px 16px rgba(217,192,143,0.8)' : '0 0 22px 8px rgba(217,192,143,0.45)';
+      dot.style.filter = near ? 'brightness(1.25)' : 'none';
+    }
+    gameBody.addEventListener('pointermove', onFinger); gameBody.addEventListener('pointerdown', onFinger);
+    function resize(){ W = gameBody.clientWidth; H = gameBody.clientHeight; }
+    window.addEventListener('resize', resize);
+
+    function loop(now){
+      if(!running) return;
+      const t = (now - t0) / 1000;
+      const cx = W/2 + Math.sin(t*0.35) * (W*0.32);
+      const cy = H/2 + Math.cos(t*0.27) * (H*0.24);
+      dcx = cx; dcy = cy;
+      dot.style.transform = 'translate('+(cx-13)+'px,'+(cy-13)+'px)';
+      raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+
+    const timeout = setTimeout(()=>{
+      running = false;
+      finishGame('چند دقیقه همراه نور بودی', 0, initFollowLight);
+    }, 65000);
+
+    setCleanup(()=>{ running=false; cancelAnimationFrame(raf); clearTimeout(timeout); window.removeEventListener('resize', resize); gameBody.removeEventListener('pointermove', onFinger); gameBody.removeEventListener('pointerdown', onFinger); gameBody.style.touchAction=''; });
+  }
+
+  /* =======================================================
+     GAME 14 — نفس و موج (Breathe) — no timer pressure, no score, no failure
+  ======================================================= */
+  function initBreathe(){
+    gameBody.innerHTML =
+      '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
+        '<div id="breathe-circle" style="width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(217,192,143,0.5),rgba(124,148,115,0.35));box-shadow:0 0 30px rgba(217,192,143,0.25);"></div>' +
+        '<div id="breathe-label" style="margin-top:26px;color:var(--cream);font-size:15px;">دم بگیر...</div>' +
+      '</div>';
+    const circle = document.getElementById('breathe-circle');
+    const label = document.getElementById('breathe-label');
+    let running = true, phase = 'in', cycles = 0, timeouts = [];
+
+    function cycle(){
+      if(!running) return;
+      phase = 'in';
+      label.textContent = 'آروم دم بگیر...';
+      circle.style.transition = 'transform 4s ease-in-out';
+      circle.style.transform = 'scale(1.35)';
+      const t1 = setTimeout(()=>{
+        if(!running) return;
+        phase = 'out';
+        label.textContent = 'آروم بازدم بده...';
+        circle.style.transform = 'scale(0.85)';
+        const t2 = setTimeout(()=>{
+          cycles++;
+          if(cycles>=8){
+            running=false;
+            finishGame('چند نفس آروم کشیدی', 0, initBreathe);
+            return;
+          }
+          cycle();
+        }, 4200);
+        timeouts.push(t2);
+      }, 4200);
+      timeouts.push(t1);
+    }
+    cycle();
+    setCleanup(()=>{ running=false; timeouts.forEach(clearTimeout); });
+  }
+
+  /* ======================================================= */
+
+  const GAMES = {
+    catch:    { title:'انارچین', icon:'pom', desc:'دونه‌های انار رو بگیر، از خار دوری کن', init:initCatch, category:'reaction' },
+    stroop:   { title:'رنگ درست', icon:'palette', desc:'رنگ جوهر رو انتخاب کن، نه معنی کلمه رو', init:initStroop, category:'precision' },
+    sequence: { title:'دنبال عدد', icon:'seq', desc:'اعداد رو از ۱ تا ۲۰ به ترتیب لمس کن', init:initSequence, category:'focus' },
+    simon:    { title:'حافظه رنگی', icon:'brain', desc:'دنباله رنگ‌ها رو حفظ و تکرار کن', init:initSimon, category:'memory' },
+    memory:   { title:'جفت‌یاب', icon:'grid', desc:'کارت‌های جفت رو با کمترین حرکت پیدا کن', init:initMemory, category:'memory' },
+    reaction: { title:'واکنش سریع', icon:'bolt', desc:'به محض سبز شدن صفحه لمس کن', init:initReaction, category:'reaction' },
+    oddone:   { title:'متفاوت کدومه', icon:'search', desc:'شکل متفاوت رو تو زمان کم پیدا کن', init:initOdd, category:'precision' },
+    focus:    { title:'تمرکز نقطه', icon:'target', desc:'فقط رنگ هدف رو لمس کن، بقیه رو نادیده بگیر', init:initFocus, category:'focus' },
+    cups:     { title:'زیر کدوم لیوانه؟', icon:'cup', desc:'دنبال توپ زیر لیوان‌های در حال چرخش باش', init:initCups, category:'reaction' },
+    digits:   { title:'حافظه اعداد', icon:'keypad', desc:'دنباله اعداد رو حفظ کن و برگردون', init:initDigits, category:'memory' },
+    count:    { title:'شمارش رنگ', icon:'cluster', desc:'تعداد نقطه‌های رنگ هدف رو سریع بشمار', init:initCount, category:'focus' },
+    letters:  { title:'حروف پرنده', icon:'letterA', desc:'فقط حرف هدف رو بگیر، بقیه رو رها کن', init:initLetters, category:'precision' },
+    followlight: { title:'دنبال نور', icon:'light', desc:'نور آروم رو با انگشتت دنبال کن، بدون عجله', init:initFollowLight, category:'calm' },
+    breathe:  { title:'نفس و موج', icon:'wave', desc:'با ریتم دایره، آروم نفس بکش', init:initBreathe, category:'calm' }
+  };
+
+  document.getElementById('intro-btn').addEventListener('click', ()=>{
+    Sound.unlock();
+    if(Ambient.getType()!=='off') Ambient.play(Ambient.getType());
+    const intro = document.getElementById('intro');
+    intro.classList.add('hide');
+    setTimeout(()=> intro.style.display='none', 1500);
+  });
+
+
+  /* ================= FROG & FISH STORY ================= */
+  (function(){
+    const svg=document.getElementById('pond-svg'); if(!svg) return;
+    const NS='http://www.w3.org/2000/svg', fxL=document.getElementById('p-fx'), cap=document.getElementById('pond-caption');
+    const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const SURF=86, PAD_A=78, PAD_B=170, PAD_C=262, PADS=[PAD_A,PAD_B,PAD_C];
+    let sceneSound=true; try{ if(localStorage.getItem('dr-pond-sound')==='off') sceneSound=false; }catch(e){}
+    let audioOK=false; window.addEventListener('pointerdown',function(){ audioOK=true; },{once:true,capture:true});
+    function sfx(n,arg){ try{ if(sceneSound && audioOK && !Ambient.isMuted()) Sound[n](arg); }catch(e){} }
+    const sleep=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
+    const hidden=function(){ return document.hidden || !svg.getClientRects().length; };
+    async function T(ms){ await sleep(ms); while(hidden()) await sleep(400); }
+    function mk(tag,attrs,cls){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(cls) e.setAttribute('class',cls); return e; }
+    function put(e,ms){ fxL.appendChild(e); setTimeout(function(){ e.remove(); },ms); }
+    function actor(id){
+      const r=document.getElementById(id), q=function(c){ return r.querySelector(c); };
+      return {r:r,pos:q('.p-pos'),hop:q('.p-hop'),tilt:q('.p-tilt'),face:q('.p-face'),lean:q('.p-lean'),tap:q('.p-tap'),armL:q('.p-armL'),armR:q('.p-armR'),flower:q('.p-flower')||q('.p-fflower'),x:0,y:0,flip:false};
+    }
+    const frog=actor('p-frog'), fish=actor('p-fish');
+    const leaf=svg.querySelector('.p-leaf'), rainbow=document.getElementById('p-rainbow'), bfly=document.getElementById('p-bfly'), cloudS=document.getElementById('p-cloud');
+    const fPearl=fish.r.querySelector('.p-fpearl'), gPearl=frog.r.querySelector('.p-gpearl');
+    const book=frog.r.querySelector('.p-book'), sponge=frog.r.querySelector('.p-sponge'), foam=fish.r.querySelector('.p-foam');
+    const sndBtn=document.getElementById('pond-snd');
+    function paintSnd(){ sndBtn.classList.toggle('off',!sceneSound); sndBtn.setAttribute('aria-pressed',String(sceneSound)); sndBtn.title=sceneSound?'صدای صحنه روشن است':'صدای صحنه خاموش است'; }
+    sndBtn.addEventListener('click',function(){ sceneSound=!sceneSound; try{ localStorage.setItem('dr-pond-sound',sceneSound?'on':'off'); }catch(e){} paintSnd(); if(sceneSound){ audioOK=true; sfx('plop'); } });
+    paintSnd();
+    function place(a,x,y,ms,ease){ a.pos.style.transition=ms?('transform '+ms+'ms '+(ease||'cubic-bezier(.45,0,.25,1)')):'none'; a.pos.style.transform='translate('+x+'px,'+y+'px)'; a.x=x; a.y=y; }
+    function setT(e,css,ms,ease){ e.style.transition='transform '+ms+'ms '+(ease||'ease'); e.style.transform=css; }
+    function mood(a,m){ a.r.setAttribute('data-mood',m); }
+    function caption(t){ cap.textContent=t; }
+    function faceFish(right){ fish.flip=right; setT(fish.face,right?'scaleX(-1)':'scaleX(1)',320); }
+    let lookUntil=0;
+    function look(dx,dy,ms){ frog.r.style.setProperty('--lx',dx+'px'); frog.r.style.setProperty('--ly',dy+'px'); lookUntil=Date.now()+(ms||1800); }
+    setInterval(function(){
+      if(Date.now()<lookUntil||hidden()) return;
+      frog.r.style.setProperty('--lx',(fish.x>frog.x+6?1.6:(fish.x<frog.x-6?-1.6:0))+'px');
+      frog.r.style.setProperty('--ly',(fish.y>frog.y+10?1.1:-0.4)+'px');
+    },500);
+    function arms(l,r){ frog.armL.style.transform='translate(-19px,-18px) rotate('+l+'deg)'; frog.armR.style.transform='translate(19px,-18px) rotate('+r+'deg)'; }
+    const ICON={
+      heart:'<use href="#p-heart" fill="#E85B7A" transform="translate(0,.5) scale(.95)"/>',
+      angry:'<path d="M0-5V1.5" stroke="#D9473F" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="5" r="1.4" fill="#D9473F"/>',
+      dots:'<circle cx="-6" cy="0" r="1.8" fill="#6A7F6B"/><circle cx="0" cy="0" r="1.8" fill="#6A7F6B"/><circle cx="6" cy="0" r="1.8" fill="#6A7F6B"/>',
+      sorry:'<use href="#p-flw" transform="translate(0,2) scale(.85)"/>',
+      star:'<use href="#p-star" fill="#F2C94C" transform="translate(0,.5) scale(1.2)"/>',
+      moon:'<path d="M3-5A6 6 0 1 0 3 5A5 5 0 1 1 3-5Z" fill="#F2D77A" transform="translate(-1,0)"/>',
+      sun:'<circle r="3.2" fill="#F5B83D"/><path d="M0-6V-4.6M0 4.6V6M-6 0H-4.6M4.6 0H6" stroke="#F5B83D" stroke-width="1.2" stroke-linecap="round"/>'
+    };
+    function say(x,y,kind){
+      const g=mk('g',{},'p-say'); g.style.setProperty('--x',x+'px'); g.style.setProperty('--y',y+'px');
+      g.innerHTML='<rect x="-13" y="-9" width="26" height="18" rx="8" fill="#FFFDF4" opacity=".96"/><path d="M-3 8.5L0 13L3 8.5Z" fill="#FFFDF4" opacity=".96"/>'+ICON[kind];
+      put(g,2000);
+    }
+    function floaty(el,x,y,ms){ el.style.setProperty('--x',x+'px'); el.style.setProperty('--y',y+'px'); put(el,ms||2200); }
+    function hearts(x,y,n){ for(let i=0;i<n;i++) setTimeout(function(){ floaty(mk('use',{href:'#p-heart',fill:(i%2?'#F08AA0':'#E8607F')},'p-heartf'),x+Math.random()*30-15,y+Math.random()*8); },i*260); }
+    function stars(x,y,n){ for(let i=0;i<n;i++) setTimeout(function(){ floaty(mk('use',{href:'#p-star',fill:(i%2?'#F6D860':'#FFF1A8')},'p-heartf'),x+Math.random()*60-30,y+Math.random()*10); },i*150); }
+    function ftext(ch,x,y,fill){ const t=mk('text',{'font-size':'12','font-family':'Segoe UI,sans-serif','font-weight':'700',fill:fill,'text-anchor':'middle'},'p-heartf'); t.textContent=ch; floaty(t,x,y); }
+    function ripple(x){ put(mk('ellipse',{cx:x,cy:SURF,rx:26,ry:5},'p-rip'),950); }
+    function sparks(x,y,n){ for(let i=0;i<(n||7);i++){ const c=mk('circle',{cx:x,cy:y,r:1.8},'p-drop'); c.style.setProperty('--dx',(Math.random()*44-22)+'px'); c.style.setProperty('--dy',(-(6+Math.random()*16))+'px'); put(c,950); } }
+    function splash(x){ ripple(x); sparks(x,SURF,6); sfx('plop'); }
+    setInterval(function(){ if(hidden()||fish.y<=92) return; put(mk('circle',{cx:fish.x+(fish.flip?21:-21)+Math.random()*4,cy:fish.y-2,r:1.6+Math.random()*1.4},'p-bub'),1600); },1100);
+    (function blinkLoop(){ setTimeout(function(){ svg.classList.add('p-blinking'); setTimeout(function(){ svg.classList.remove('p-blinking'); blinkLoop(); },140); },2200+Math.random()*3000); })();
+
+    async function swimTo(x,y,ms,keep){
+      if(!keep) faceFish(x>fish.x+2 ? true : (x<fish.x-2 ? false : fish.flip));
+      fish.r.classList.add('fast'); place(fish,x,y,ms); await T(ms); fish.r.classList.remove('fast');
+    }
+    async function jump(a,toX,peakY,ms,tiltDeg){
+      const baseY=a.y, rise=baseY-peakY;
+      if(a===fish) faceFish(toX>a.x);
+      place(a,toX,baseY,ms,'linear');
+      setT(a.hop,'translateY('+(-rise)+'px)',ms*0.5,'cubic-bezier(.2,.75,.4,1)');
+      if(tiltDeg) setT(a.tilt,'rotate('+tiltDeg+'deg)',ms*0.3);
+      await T(ms*0.5);
+      setT(a.hop,'translateY(0px)',ms*0.5,'cubic-bezier(.55,0,.85,.45)');
+      if(tiltDeg) setT(a.tilt,'rotate('+(-tiltDeg)+'deg)',ms*0.35);
+      await T(ms*0.5);
+      if(tiltDeg) setT(a.tilt,'rotate(0deg)',250);
+      if(a===fish) splash(toX); else { ripple(toX); a.tap.classList.remove('hit'); void a.tap.getBBox(); a.tap.classList.add('hit'); }
+    }
+    async function frogHop(x,ms,h){ sfx('ribbit'); await jump(frog,x,SURF-1-(h||30),ms,0); }
+    async function hopTo(x,ms){ let i=PADS.indexOf(Math.round(frog.x)); const j=PADS.indexOf(x); while(i!==j){ i+=(i<j?1:-1); await frogHop(PADS[i],ms||820,30); } }
+
+    async function hug(side,n){
+      const fx=frog.x+(side==='L'?-34:34);
+      faceFish(side==='L');
+      await swimTo(fx,93,1000,true);
+      if(side==='L') arms(104,80); else arms(-80,-104);
+      setT(frog.lean,'rotate('+(side==='L'?-6:6)+'deg)',500);
+      setT(fish.tilt,'rotate(10deg)',500);
+      look(side==='L'?-1.6:1.6,0.6);
+      mood(frog,'love'); mood(fish,'love'); sfx('hugChime');
+      hearts((fx+frog.x)/2,60,n);
+    }
+    function unhug(){ arms(8,-8); setT(frog.lean,'rotate(0deg)',500); setT(fish.tilt,'rotate(0deg)',500); mood(frog,'happy'); mood(fish,'happy'); }
+    function rest(){
+      arms(8,-8); setT(frog.lean,'rotate(0deg)',400); setT(fish.tilt,'rotate(0deg)',400); mood(frog,'happy'); mood(fish,'happy');
+      [frog.flower,fish.flower,fPearl,gPearl,leaf,rainbow,book,sponge,foam].forEach(function(e){ e.classList.remove('on'); });
+      svg.classList.remove('sulk','rainy','dim','shower','bath','starry'); fish.r.classList.remove('dance'); frog.r.classList.remove('sway');
+      cloudS.setAttribute('transform','translate(48,58)'); lookUntil=0;
+    }
+    function readOn(){ book.classList.add('on'); arms(-35,35); look(0,1.8,600000); }
+    function readOff(){ book.classList.remove('on'); arms(8,-8); lookUntil=0; }
+    function foamBubbles(x,y,n){ for(let i=0;i<n;i++) setTimeout(function(){ put(mk('circle',{cx:x+Math.random()*34-17,cy:y+Math.random()*8-6,r:1.8+Math.random()*2.6,fill:'rgba(255,255,255,.85)',stroke:'rgba(190,225,240,.9)','stroke-width':.6},'p-bub'),1600); },i*140); }
+    async function blowBubble(){
+      faceFish(true); mood(fish,'sing');
+      const x0=fish.x+22, y0=fish.y-2;
+      const c=mk('circle',{cx:x0,cy:y0,r:9,fill:'rgba(205,236,250,.35)',stroke:'rgba(255,255,255,.9)','stroke-width':1.2});
+      c.style.transformBox='fill-box'; c.style.transformOrigin='center'; c.style.transform='scale(.2)'; c.style.transition='transform 1800ms ease-out';
+      fxL.appendChild(c); setTimeout(function(){ c.style.transform='scale(1.7)'; },30);
+      await T(1900); mood(fish,'happy'); return {c:c,x0:x0,y0:y0};
+    }
+    async function driftBubble(b,tx,ty,ms){ b.c.style.transition='transform '+ms+'ms ease-in-out'; b.c.style.transform='translate('+(tx-b.x0)+'px,'+(ty-b.y0)+'px) scale(1.7)'; await T(ms); }
+    function popBubble(b,x,y){ b.c.remove(); sparks(x,y,9); sfx('plop'); }
+    async function frogPopsBubble(b,x,y){ const j=jump(frog,PAD_B,SURF-1-38,700,0); await T(350); popBubble(b,x,y); await j; }
+
+    async function makePeace(){
+      caption('قورباغه گل برداشت و رفت سراغش');
+      say(frog.x,22,'dots'); await T(900);
+      frog.flower.classList.add('on'); arms(-35,35); mood(frog,'happy'); look(-1.6,1.2); await T(600);
+      await hopTo(PAD_A,950); look(-1.6,1.4); await T(300);
+      say(frog.x,22,'sorry'); await T(1300);
+      caption('آشتی کردن'); svg.classList.remove('sulk'); faceFish(true); mood(fish,'happy'); await T(600);
+      frog.flower.classList.remove('on'); fish.flower.classList.add('on'); arms(8,-8); mood(frog,'happy');
+      await hug('L',7); await T(3000); unhug();
+      caption('دوباره دوست‌های خوب شدن'); await T(1300); fish.flower.classList.remove('on');
+    }
+    async function sulkAway(){
+      mood(frog,'sad'); look(-1.6,1.4); faceFish(false); await T(450);
+      cloudS.setAttribute('transform','translate(48,58)'); svg.classList.add('sulk'); await swimTo(48,125,1900); await T(800);
+    }
+
+    const EP={};
+    EP.play=async function(){
+      caption('قورباغه و ماهی بازی می‌کنن'); await hopTo(PAD_A);
+      await swimTo(150,122,1400); await jump(fish,240,24,1400,32);
+      await Promise.all([frogHop(PAD_B,900,30), swimTo(215,122,900)]);
+      await jump(fish,125,22,1400,32); await frogHop(PAD_B,520,26); await frogHop(PAD_B,520,26);
+      mood(frog,'laugh'); mood(fish,'laugh'); await T(1100);
+    };
+    EP.hide=async function(){
+      caption('قایم‌باشک بازی می‌کنن'); await hopTo(PAD_B);
+      arms(-150,150); say(frog.x,22,'dots'); await swimTo(262,112,1700); await T(900); say(frog.x,22,'dots'); await T(900);
+      arms(8,-8); look(-1.6,0.4); await T(550); look(1.6,0.4); await T(550);
+      await hopTo(PAD_C,900); setT(frog.lean,'rotate(14deg)',350); look(0.4,1.6); await T(700);
+      caption('پیداش کرد!'); mood(frog,'surprise'); await jump(fish,215,24,1100,30);
+      mood(fish,'laugh'); mood(frog,'laugh'); setT(frog.lean,'rotate(0deg)',300); await T(1100);
+    };
+    EP.chase=async function(){
+      caption('همدیگه رو دنبال می‌کنن'); await hopTo(PAD_A); await swimTo(110,114,800);
+      await Promise.all([frogHop(PAD_B,620,26), swimTo(150,114,620)]);
+      await Promise.all([frogHop(PAD_C,620,26), swimTo(235,114,620)]);
+      mood(frog,'laugh'); await Promise.all([frogHop(PAD_B,620,26), jump(fish,200,34,900,28)]);
+      await Promise.all([frogHop(PAD_A,620,26), swimTo(130,114,620)]);
+      await jump(fish,45,28,1000,28); mood(fish,'laugh'); await T(900);
+    };
+    EP.sing=async function(){
+      caption('قورباغه آواز می‌خونه'); await hopTo(PAD_B); await swimTo(128,100,1000); faceFish(true);
+      mood(frog,'sing'); frog.r.classList.add('sway');
+      const mel=[523,587,659,784,880,784,659,587,523,659];
+      for(let i=0;i<mel.length;i++){
+        if(i===2){ caption('ماهی می‌رقصه'); fish.r.classList.add('dance'); mood(fish,'sing'); }
+        sfx('note',mel[i]); ftext(i%2?'♪':'♫',frog.x+Math.random()*20-10,38,'#F6D860'); await T(430);
+      }
+      frog.r.classList.remove('sway'); fish.r.classList.remove('dance'); mood(frog,'happy'); mood(fish,'happy'); say(frog.x,22,'heart'); await T(900);
+    };
+    EP.bubble=async function(){
+      caption('ماهی حباب بزرگ می‌سازه'); await hopTo(PAD_B); await swimTo(122,98,1100);
+      const b=await blowBubble(); await driftBubble(b,150,58,1700);
+      mood(frog,'surprise'); look(-1.2,-1.6); await T(500);
+      caption('ترکید!'); await frogPopsBubble(b,150,58);
+      mood(frog,'laugh'); mood(fish,'laugh'); await T(1300);
+    };
+    EP.rain=async function(){
+      caption('بارون اومد'); await hopTo(PAD_B); svg.classList.add('rainy'); await T(900);
+      leaf.classList.add('on'); arms(-165,165); await swimTo(120,118,1000);
+      await jump(fish,215,30,1300,28); mood(fish,'laugh'); await swimTo(150,118,900); await jump(fish,100,30,1300,28); await T(500);
+      svg.classList.remove('rainy'); leaf.classList.remove('on'); arms(8,-8); caption('رنگین‌کمان درآمد'); rainbow.classList.add('on');
+      mood(frog,'surprise'); mood(fish,'surprise'); await T(1300);
+      mood(frog,'love'); mood(fish,'love'); hearts(frog.x-20,60,4); sfx('hugChime'); await T(2000);
+    };
+    EP.butterfly=async function(){
+      caption('قورباغه کتاب می‌خونه'); await hopTo(PAD_B); readOn(); await swimTo(70,118,900); await swimTo(136,96,1300); faceFish(true);
+      caption('پروانه اومد');
+      const bf=function(x,y,ms){ bfly.style.transition='transform '+ms+'ms ease-in-out, opacity .4s'; bfly.style.transform='translate('+x+'px,'+y+'px)'; };
+      bfly.style.transition='none'; bfly.style.transform='translate(-16px,34px)'; void bfly.getBBox(); bfly.style.opacity=1;
+      bf(70,30,900); await T(950); bf(130,16,900); await T(950); bf(205,40,900); await T(950);
+      bf(frog.x-34,44,800); await T(850); bf(frog.x+30,36,800); await T(850); bf(frog.x-2,36,700); await T(1700);
+      caption('قورباغه فقط به ماهی توجه داره'); mood(fish,'laugh'); await T(700); mood(fish,'love'); hearts(fish.x,70,3); sfx('hugChime'); await T(1000);
+      readOff(); mood(frog,'shy'); look(-1.6,0.6); hearts((frog.x+fish.x)/2,60,5); bf(340,-20,1800); await T(1800); bfly.style.opacity=0; await T(600);
+    };
+    EP.read=async function(){
+      caption('قورباغه کتاب می‌خونه'); await hopTo(PAD_B); readOn(); await T(2200);
+      await swimTo(70,118,900); await swimTo(136,95,1400); faceFish(true); mood(fish,'shy');
+      caption('برای ماهی قصه می‌خونه');
+      const ic=['star','moon','heart','sun','star'];
+      for(let i=0;i<ic.length;i++){ say(frog.x,16,ic[i]); if(i===1) mood(fish,'love'); if(i>=2) hearts(fish.x,70,1); await T(1100); }
+      readOff(); setT(frog.lean,'rotate(-6deg)',500); mood(frog,'shy'); hearts((frog.x+fish.x)/2,60,4); sfx('hugChime'); await T(1800);
+      setT(frog.lean,'rotate(0deg)',400);
+    };
+    EP.bath=async function(){
+      caption('ماهی حموم می‌کنه'); await hopTo(PAD_B); await swimTo(70,118,900); await swimTo(128,97,1200); faceFish(true);
+      svg.classList.add('bath'); await T(700);
+      cloudS.setAttribute('transform','translate('+fish.x+',58)'); svg.classList.add('shower'); mood(fish,'love'); foam.classList.add('on'); sfx('plop');
+      for(let i=0;i<3;i++){ foamBubbles(fish.x,fish.y-12,3); await T(500); }
+      caption('قورباغه کمکش می‌کنه'); sponge.classList.add('on'); mood(frog,'happy');
+      for(let i=0;i<6;i++){ arms(i%2?112:96,80); foamBubbles(fish.x,fish.y-12,2); await T(300); }
+      foam.classList.remove('on'); await T(1200);
+      caption('تمیز شد!'); sponge.classList.remove('on'); arms(8,-8); stars(fish.x,60,6); sfx('hugChime');
+      mood(fish,'laugh'); await jump(fish,fish.x,26,900,25); await T(700); svg.classList.remove('shower'); await T(500);
+    };
+    EP.stars=async function(){
+      caption('زیر آسمون پر ستاره'); await hopTo(PAD_B); await swimTo(70,118,800); await swimTo(136,95,1300); faceFish(true);
+      svg.classList.add('dim','starry'); look(0.4,-1.8,9000); await T(2200);
+      put(mk('line',{x1:255,y1:12,x2:268,y2:7},'p-shoot'),1300); sfx('note',1175); await T(900);
+      caption('آرزو کردن'); mood(frog,'shy'); mood(fish,'love'); hearts(frog.x-18,60,5); sfx('hugChime');
+      setT(frog.lean,'rotate(-6deg)',600); setT(fish.tilt,'rotate(10deg)',600); await T(2800); setT(frog.lean,'rotate(0deg)',400);
+    };
+    EP.lantern=async function(){
+      caption('فانوس آرزو'); await hopTo(PAD_B); await swimTo(70,118,800); await swimTo(136,95,1300); faceFish(true);
+      svg.classList.add('dim'); await T(600);
+      const g=mk('g',{}); g.innerHTML='<circle r="16" fill="rgba(255,196,96,.28)"/><rect x="-6" y="-8" width="12" height="16" rx="3" fill="#F4A94E"/><rect x="-6" y="-8" width="12" height="3" rx="1.5" fill="#D8872E"/><path d="M0 1Q-2-2 0-5Q2-2 0 1Z" fill="#FFF0A8"/>';
+      g.style.transition='none'; g.style.transform='translate('+((frog.x+fish.x)/2)+'px,66px)'; fxL.appendChild(g); void g.getBBox();
+      mood(frog,'love'); mood(fish,'love'); look(0,-1.8,5000); await T(500);
+      g.style.transition='transform 4200ms ease-in, opacity 1200ms ease-in 3000ms'; g.style.transform='translate('+(frog.x-6)+'px,-34px)'; g.style.opacity=0;
+      sfx('hugChime'); hearts((frog.x+fish.x)/2,60,5); await T(2200); setT(frog.lean,'rotate(-6deg)',500); await T(2200); g.remove(); setT(frog.lean,'rotate(0deg)',400);
+    };
+    EP.dance=async function(){
+      caption('جشن گرفتن'); await hopTo(PAD_B); await swimTo(150,122,1000);
+      mood(frog,'laugh'); mood(fish,'laugh'); arms(-165,165);
+      for(let i=0;i<3;i++){ stars(frog.x,40,5); sfx('hugChime'); await Promise.all([jump(frog,PAD_B,SURF-1-34,700,0), jump(fish,150,22,900,25)]); }
+      await T(500);
+    };
+    EP.sleep=async function(){
+      caption('خوابشون می‌گیره'); await hopTo(PAD_B); await swimTo(125,96,1200); faceFish(true);
+      readOn(); await T(2200); svg.classList.add('dim'); readOff(); mood(frog,'ribbit'); await T(900);
+      mood(frog,'sleep'); mood(fish,'sleep'); setT(frog.lean,'rotate(-5deg)',900); caption('شب بخیر');
+      for(let i=0;i<5;i++){ ftext('z',frog.x+8,34,'#DDE8F5'); ftext('z',fish.x+4,fish.y-20,'#DDE8F5'); await T(750); }
+      svg.classList.remove('dim'); mood(frog,'surprise'); mood(fish,'surprise'); arms(-165,165); setT(frog.lean,'rotate(0deg)',400); await T(900);
+      mood(frog,'laugh'); mood(fish,'laugh'); await T(900);
+    };
+    EP.gift=async function(){
+      caption('ماهی به قورباغه هدیه می‌ده'); await hopTo(PAD_B); await swimTo(70,124,1100); await T(300); fPearl.classList.add('on');
+      await swimTo(136,94,1600); faceFish(true); mood(frog,'surprise'); await frogHop(PAD_B,500,18);
+      fPearl.classList.remove('on'); gPearl.classList.add('on'); arms(-35,35); mood(frog,'shy'); mood(fish,'shy'); await T(900);
+      await hug('L',6); await T(2600); unhug(); gPearl.classList.remove('on'); arms(8,-8); await T(400);
+    };
+    EP.love=async function(){
+      caption('قورباغه و ماهی همدیگه رو دوست دارن'); await hopTo(PAD_B); await swimTo(60,118,900);
+      await hug('L',8); await T(3200); mood(frog,'shy'); await T(300); unhug(); await T(500);
+    };
+    EP.splash=async function(){
+      caption('قورباغه و ماهی بازی می‌کنن'); await hopTo(PAD_B); await swimTo(222,94,1300); faceFish(true);
+      await frogHop(PAD_C,900,52); splash(250); sparks(fish.x,fish.y-10,8);
+      caption('قورباغه ناخواسته آب پاشید'); mood(fish,'surprise'); setT(fish.tilt,'rotate(-14deg)',250); mood(frog,'surprise'); await T(900);
+      caption('ماهی قهر کرد'); mood(fish,'angry'); say(fish.x,fish.y-34,'angry'); setT(fish.tilt,'rotate(0deg)',300); await T(700);
+      await sulkAway(); await makePeace();
+    };
+    EP.bubblefight=async function(){
+      caption('ماهی حباب بزرگ می‌سازه'); await hopTo(PAD_B); await swimTo(122,98,1100);
+      const b=await blowBubble(); await driftBubble(b,150,58,1500);
+      mood(frog,'surprise'); await T(300); caption('قورباغه حباب ماهی رو ترکوند'); await frogPopsBubble(b,150,58);
+      mood(frog,'surprise'); caption('ماهی ناراحت شد'); mood(fish,'sad'); await T(1700);
+      caption('ماهی قهر کرد'); mood(fish,'angry'); say(fish.x,fish.y-34,'angry'); await T(700);
+      await sulkAway(); await makePeace();
+    };
+
+    const Q=new Set(['splash','bubblefight']), HUGEND=new Set(['love','gift','splash','bubblefight','read','stars','lantern','bath']);
+    const names=Object.keys(EP).concat(['read']); let recent=[], sinceQ=0;
+    function pick(){
+      const last=recent[recent.length-1];
+      let c=names.filter(function(k){ return recent.indexOf(k)<0 && !(HUGEND.has(last)&&Q.has(k)); });
+      if(sinceQ>=5 && !HUGEND.has(last)){ const qs=names.filter(function(k){ return Q.has(k)&&recent.indexOf(k)<0; }); if(qs.length) c=qs; }
+      return c[Math.floor(Math.random()*c.length)];
+    }
+    async function story(){
+      place(frog,PAD_A,SURF-1,0); place(fish,205,122,0); faceFish(false); await T(900);
+      let k='read';
+      for(;;){
+        recent.push(k); if(recent.length>5) recent.shift(); sinceQ=Q.has(k)?0:sinceQ+1;
+        await EP[k](); rest();
+        await swimTo(150+Math.random()*90,114+Math.random()*10,900); await T(600+Math.random()*700);
+        k=pick();
+      }
+    }
+
+    function poke(a,sound){ a.tap.classList.remove('hit'); void a.tap.getBBox(); a.tap.classList.add('hit'); sfx(sound); }
+    frog.r.addEventListener('click',function(){ poke(frog,'ribbit'); hearts(frog.x,40,1); });
+    fish.r.addEventListener('click',function(){ poke(fish,'plop'); for(let i=0;i<3;i++) setTimeout(function(){ put(mk('circle',{cx:fish.x+(fish.flip?21:-21),cy:fish.y-2,r:1.6+Math.random()*1.6},'p-bub'),1600); },i*160); });
+
+    if(reduce){ place(frog,PAD_A,SURF-1,0); place(fish,205,122,0); } else { story(); }
+  })();
+
+  hydrateIcons();
+  openHub();
+})();
+</script>
+<script>
+  /* ================= LANGUAGE: فارسی ⇄ تورکی آذربایجانی (خط عربی) ================= */
+  (function(){
+    var LS='zehnbagh-lang', lang='az';
+    try{ var h=location.hash; lang = h==='#fa'?'fa': h==='#az'?'az': (localStorage.getItem(LS)||'az'); }catch(e){ lang = location.hash==='#fa'?'fa':'az'; }
+    var btn=document.getElementById('lang-btn');
+    btn.textContent = lang==='az' ? 'فارسی' : 'تۆرکجه';
+    btn.addEventListener('click',function(){
+      var n = lang==='az'?'fa':'az';
+      try{ localStorage.setItem(LS,n); }catch(e){}
+      location.hash = '#'+n; location.reload();
+    });
+    var gs=document.getElementById('game-screen');
+    function syncBtn(){ btn.style.display = (gs && gs.style.display==='flex') ? 'none' : ''; }
+    if(gs){ new MutationObserver(syncBtn).observe(gs,{attributes:true,attributeFilter:['style']}); syncBtn(); }
+    if(lang!=='az') return;
+    document.documentElement.lang='az';
+    var D={"به دوشون و راحاتلا خوش آمدی.": "دوشون و راحاتلایا خوش گلدین.", "اینجا عجلهای نیست.": "بورادا هئچ تلسمک یوخدور.", "ورود به باغ": "باغا گیر", "زمان باغ": "باغین زامانی", "چند دقیقه آرامش، چند لحظه تمرکز": "بیر نئچه دقیقه راحاتلیق، بیر نئچه آن دیققت", "حالت آرام: روشن": "آرام حالت: آچیق", "حالت آرام": "آرام حالت", "امروز": "بوگون", "یک بازی تمرکز": "بیر دیققت اویونو", "یک بازی حافظه": "بیر یادداش اویونو", "یک دقیقه آرامش": "بیر دقیقه راحاتلیق", "امروز چی لازم داری؟": "بوگون نهیه احتیاجین وار؟", "تمرکز": "دیققت", "کمی سرگرمی": "بیر آز اَیلنجه", "تمرکز این هفته:": "بو هفته‌نین دیققتی:", "جلسه آرامش": "راحاتلیق سئانسی", "کتابخانه آرامش": "راحاتلیق کیتابخاناسی", "ورود": "گیریش", "صدای باغ": "باغین سسی", "خاموش": "سؤنوک", "باران": "یاغیش", "باد": "کۆلک", "آب": "سو", "بیصدا": "سسسیز", "همه": "هامیسی", "مورد علاقههای من": "سئویلنلریم", "بازگشت": "گئری", "دوباره": "یئنیدن", "بازی دیگر": "باشقا اویون", "بازگشت به باغ": "باغا قایت", " روز است که به باغ سر زدهای": " گۆندور باغا باش چکیرسن", "هر وقت آماده بودی، باغ منتظر توست": "هر زامان حاضیر اولسان، باغ سنی گؤزلهییر", "میریم سراغ فعالیت بعدی...": "سونراکی فعالیته کئچیریک...", "چند دقیقه تمرکز کردی.": "بیر نئچه دقیقه دیققت توپلادین.", "زمان تمرین:": "تمرین زامانی:", " دقیقه — بهترین رکورد شخصی:": " دقیقه — شخصی ان یاخشی رکورد:", "یک قدم کوچک برای ذهن آرامتر.": "داها آرام بیر ذهن اوچون کیچیک بیر آددیم.", "نفس و موج": "نفس و دالغا", "دنبال نور": "ایشیغین دالینجا", "آروم دم بگیر...": "آرام نفس آل...", "آروم بازدم بده...": "آرام نفس وئر...", "دم بگیر...": "نفس آل...", "نور رو با انگشتت دنبال کن": "ایشیغی بارماغینلا ایزله", "جلسهات تمام شد": "سئانسین باشا چاتدی", "حالا کمی آرامتر ادامه بده.": "ایندی بیر آز داها آرام داوام ائت.", "برای چند لحظه فقط به نفسکشیدنت توجه کن. نیازی نیست چیزی را تغییر بدی.": "بیر نئچه آنلیق یالنیز نفس آلماغینا دیقت ائت. هئچ نهیی دَییشمهیه احتیاج یوخدور.", "تمرین مشاهده: به یک شیء نزدیک نگاه کن و سه ویژگی از آن پیدا کن که قبلا ندیده بودی.": "مشاهده تمرینی: یاخین بیر اشیایا باخ و اوندا اوّللر گؤرمهدیگین اوچ خصوصیت تاپ.", "حافظه مثل یک باغچه است؛ هرچه آرامتر تمرین کنی، بهتر رشد میکند.": "یادداش بیر باغچا کیمیدیر؛ نه قدر آرام تمرین ائتسن، بیله یاخشی بویویر.", "یک تمرین کوتاه: پنج ثانیه دم بگیر، پنج ثانیه نگه دار، پنج ثانیه بازدم بده.": "قیسا بیر تمرین: بئش ثانیه نفس آل، بئش ثانیه ساخلا، بئش ثانیه نفس وئر.", "تمرکز بهمعنی سرعت نیست؛ بهمعنی حضور کامل در همان یک کار است.": "دیققت سورعت دئییل؛ همین بیر ایشده تام حاضر اولماق دیر.", "اگر امروز حال بازیکردن نداری، فقط چند دقیقه در باغ بمان. همین هم کافی است.": "اگر بوگون اویون اویناماق حالین یوخدورسا، یالنیز بیر نئچه دقیقه باغدا قال. بو دا کفایتدیر.", "حافظه": "یادداش", "دقت": "دقیقلیک", "واکنش": "رئاکسیا", "آرامش": "راحاتلیق", "خلاقیت": "یارادیجیلیق", "هنوز چیزی رو مورد علاقه علامت نزدی": "هله هئچ نهیی سئویلن اولاراق ایشارهلهمهمیسن", "امتیاز نهایی": "سون خال", "امتیاز": "خال", "جون باقیمانده": "قالان جان", "روی رنگ جوهر نوشته لمس کن، نه روی معنی کلمه": "سؤزون معناسینا یوخ، یازینین رنگینه توخون", "پاسخ درست:": "دوزگون جاواب:", "زمان:": "زامان:", "به دنباله نگاه کن...": "ترتیبه باخ...", "حالا دنباله رو تکرار کن": "ایندی ترتیبی تکرارلا", "اشکالی نداره، دوباره نگاه کن": "اشکال یوخ، یئنه باخ", "تعداد حرکت:": "حرکت سایی:", "صبر کن...": "گؤزله...", "وقتی رنگ سبز شد لمس کن": "رنگ یاشیل اولاندا توخون", "الان!": "ایندی!", "زود بود!": "چوخ تئزدی!", "صبر کن رنگ سبز بشه": "گؤزله رنگ یاشیل اولسون", "میانگین واکنش:": "اورتا رئاکسیا:", "مرحلههای موفق:": "اوغورلو مرحله‌لر:", "فقط روی نقطه": "یالنیز", "لمس کن": "نقطه‌یه توخون", "توپ رو نگاه کن...": "توپا باخ...", "قاطی میکنن...": "قاریشدیریرلار...", "زیر کدوم لیوانه؟": "هانسی ستکاندادیر؟", "آفرین! درست بود": "آفرین! دوز ایدی", "اشکالی نداره": "اشکال یوخ", "اشتباه بود!": "یانلیش ایدی!", "طول دنباله:": "ترتیب اوزونلوغو:", "حالا وارد کن": "ایندی داخل ائت", "حرف هدف:": "هدف حرفی:", "چند دقیقه همراه نور بودی": "بیر نئچه دقیقه ایشیقلا بیرگه اولدون", "چند نفس آروم کشیدی": "بیر نئچه آرام نفس آلدین", "قرمز": "قیزیل", "آبی": "گؤی", "سبز": "یاشیل", "زرد": "ساری", "انارچین": "نارچین", "دونههای انار رو بگیر، از خار دوری کن": "نار دانه‌لرینی توت، تیکاندان اوزاق دور", "رنگ درست": "دوز رنگ", "رنگ جوهر رو انتخاب کن، نه معنی کلمه رو": "یازینین رنگینی سئچ، سؤزون معناسینی یوخ", "دنبال عدد": "عدد دالینجا", "اعداد رو از ۱ تا ۲۰ به ترتیب لمس کن": "عددلری ۱-دن ۲۰-یه قدر ترتیبله توخون", "حافظه رنگی": "رنگلی یادداش", "دنباله رنگها رو حفظ و تکرار کن": "رنگلرین ترتیبینی یادداشا آل و تکرارلا", "جفتیاب": "جوت تاپ", "کارتهای جفت رو با کمترین حرکت پیدا کن": "جوت کارتلاری ان آز حرکتله تاپ", "واکنش سریع": "تئز رئاکسیا", "به محض سبز شدن صفحه لمس کن": "صفحه یاشیل اولان کیمی توخون", "متفاوت کدومه": "هانسی فرقلیدیر", "شکل متفاوت رو تو زمان کم پیدا کن": "فرقلی شکلی آز زامانلا تاپ", "تمرکز نقطه": "نقطه دیققتی", "فقط رنگ هدف رو لمس کن، بقیه رو نادیده بگیر": "یالنیز هدف رنگه توخون، قالانلارا فیکیر وئرمه", "دنبال توپ زیر لیوانهای در حال چرخش باش": "فیرلانان ستکانلارین آلتیندا کی توپون دالینجا اول", "حافظه اعداد": "عدد یادداشی", "دنباله اعداد رو حفظ کن و برگردون": "عددلرین ترتیبینی یادداشا آل و گئری دؤندر", "شمارش رنگ": "رنگ ساییمی", "تعداد نقطههای رنگ هدف رو سریع بشمار": "هدف رنگده کی نقطه‌لرین سایینی تئز سای", "حروف پرنده": "اوچان حرفلر", "فقط حرف هدف رو بگیر، بقیه رو رها کن": "یالنیز هدف حرفی توت، قالانلارین بوراخ", "نور آروم رو با انگشتت دنبال کن، بدون عجله": "آرام ایشیغی بارماغینلا ایزله، تلسمه‌دن", "با ریتم دایره، آروم نفس بکش": "دایره‌نین ریتمی ایله آرام نفس آل", "پرندهها": "قوشلار", "جیرجیرک": "جیرجیراما", "دوستان باغ": "باغین دوستلاری", "قورباغه و ماهی": "غورباغا ایله بالیق", "قورباغه و ماهی بازی میکنن": "غورباغا ایله بالیق اویناییرلار", "همدیگه رو بغل میکنن": "بیر-بیرینی قوجاقلاییرلار", "ماهی قهر کرد": "بالیق کوسدو", "قورباغه گل برداشت و رفت سراغش": "غورباغا گول گؤتورویب اونون یانینا گئتدی", "آشتی کردن": "باریشدیلار", "دوباره دوستهای خوب شدن": "یئنه یاخشی دوست اولدولار", "قایمباشک بازی میکنن": "گیزلنپاچ اویناییرلار", "پیداش کرد!": "تاپدی!", "همدیگه رو دنبال میکنن": "بیر-بیرینی قوالاییرلار", "قورباغه آواز میخونه": "غورباغا اوخویور", "ماهی میرقصه": "بالیق رقص ائدیر", "ماهی حباب بزرگ میسازه": "بالیق بویوک قابارجیق دوزلدیر", "ترکید!": "پارتلادی!", "قورباغه حباب ماهی رو ترکوند": "غورباغا بالیغین قابارجیغینی پارتلادی", "ماهی ناراحت شد": "بالیق ناراحات اولدو", "بارون اومد": "یاغیش یاغدی", "رنگینکمان درآمد": "گؤی قورشاغی چیخدی", "پروانه اومد": "کپنک گلدی", "جشن گرفتن": "بایرام ائتدیلر", "خوابشون میگیره": "یوخولاری گلیر", "شب بخیر": "گئجه خئیره", "ماهی به قورباغه هدیه میده": "بالیق غورباغایا هدیه وئریر", "قورباغه و ماهی همدیگه رو دوست دارن": "غورباغا ایله بالیق بیر-بیرینی سئویرلر", "قورباغه ناخواسته آب پاشید": "غورباغا ایستمهیه‌رک سو چیلهدی", "قورباغه کتاب میخونه": "غورباغا کیتاب اوخویور", "برای ماهی قصه میخونه": "بالیغا ناغیل اوخویور", "ماهی حموم میکنه": "بالیق حمام ائدیر", "قورباغه کمکش میکنه": "غورباغا کؤمک ائدیر", "تمیز شد!": "تمیز اولدو!", "زیر آسمون پر ستاره": "ستاره‌لی گؤیون آلتیندا", "آرزو کردن": "آرزو ائتدیلر", "فانوس آرزو": "آرزو فانوسو", "قورباغه فقط به ماهی توجه داره": "غورباغا یالنیز بالیغا دیققت ائدیر", "صدای صحنه روشن است": "صحنه‌نین سسی آچیقدیر", "صدای صحنه خاموش است": "صحنه‌نین سسی سؤنوکدور"};
+    var keys=Object.keys(D).filter(function(k){return k.length>=6;}).sort(function(a,b){return b.length-a.length;});
+    var CN={'قرمز':'قیزیل','آبی':'گؤی','سبز':'یاشیل','زرد':'ساری'};
+    function norm(x){ return x.replace(/[\u200c\u064B-\u0652]/g,''); }
+    function tr(raw){
+      if(!/[\u0600-\u06FF]/.test(raw)) return raw;
+      var lead=raw.match(/^\s*/)[0], trail=raw.match(/\s*$/)[0];
+      var t=norm(raw).trim();
+      if(D[t]!==undefined) return lead+D[t]+trail;
+      t=t.replace(/^امروز (.+) را تمرین کردی$/,'بوگون $1 تمرینی ائتدین')
+         .replace(/^چند تا نقطه (\S+) بود؟$/,function(m,c){return 'نئچه دانه '+(CN[c]||c)+' نقطه وار ایدی؟';})
+         .replace(/^به مرحله ([۰-۹]+) رسیدی$/,'$1-جی مرحله‌یه چاتدین')
+         .replace(/^طول /,'اوزونلوق ')
+         .replace(/([۰-۹]+) از ([۰-۹]+)/,'$1 / $2');
+      for(var i=0;i<keys.length;i++){ if(t.indexOf(keys[i])>-1) t=t.split(keys[i]).join(D[keys[i]]); }
+      return lead+t+trail;
+    }
+    var last=new WeakMap();
+    function fixNode(n){
+      if(n.nodeType===3){
+        if(n.parentNode && n.parentNode.closest && n.parentNode.closest('[data-notr]')) return;
+        if(last.get(n)===n.nodeValue) return;
+        var o=tr(n.nodeValue); last.set(n,o); if(o!==n.nodeValue) n.nodeValue=o;
+      } else if(n.nodeType===1){
+        if(n.tagName==='SCRIPT'||n.tagName==='STYLE'||n.hasAttribute('data-notr')) return;
+        var tt=n.getAttribute('title'); if(tt){ var o2=tr(tt); if(o2!==tt) n.setAttribute('title',o2); }
+        for(var c=n.firstChild;c;c=c.nextSibling) fixNode(c);
+      }
+    }
+    var obs=new MutationObserver(function(ms){
+      obs.disconnect();
+      ms.forEach(function(m){
+        if(m.type==='characterData') fixNode(m.target);
+        else if(m.type==='attributes') fixNode(m.target);
+        else m.addedNodes.forEach(fixNode);
+      });
+      go();
+    });
+    function go(){ obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title']}); }
+    document.title=tr(document.title);
+    fixNode(document.body); go();
+  })();
+</script>
+</body>
+</html>
