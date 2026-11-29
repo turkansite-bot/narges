@@ -26,9 +26,10 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
-      - name: Generate icons
-        continue-on-error: true
-        run: npx capacitor-assets generate --android
+      - name: Apply icons and splash
+        run: |
+          cp -r android-res/* android/app/src/main/res/
+          find android/app/src/main/res -name splash.png -exec cp splash-src.png {} \;
 
       - name: Sync web files
         run: npx cap sync android

@@ -48,7 +48,7 @@ const POND_DAILY = ["امروز یه نفر داره بهت فکر می‌کنه
   window.showScreen = id => { baseShow(id); if (ON[id]) ON[id](); };
   function addScreen(id, icon, eye, title, body) {
     const s = el("section", "screen detail-screen", `<button class="back-btn">← برگشت</button><div class="section-icon">${icon}</div><p class="eyebrow">${eye}</p><h2>${title}</h2>`);
-    s.id = id; s.querySelector(".back-btn").onclick = () => showScreen("home"); s.appendChild(body); main.appendChild(s);
+    s.id = id; s.querySelector(".back-btn").onclick = () => showScreen("home"); s.appendChild(body); main.appendChild(s); screens.push(s);
   }
   function addCard(id, icon, t, sub, cls) {
     const b = el("button", "menu-card " + cls, `<span class="menu-icon">${icon}</span><strong>${t}</strong><small>${sub}</small>`);
